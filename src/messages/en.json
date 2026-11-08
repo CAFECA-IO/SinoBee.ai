@@ -443,6 +443,10 @@
       "scroll-world": {
         "title": "Scroll-through worlds",
         "body": "Builds a landing page where scrolling flies a camera through an AI-generated world: scene by scene, from outside into each interior and on to the next with no cuts, with frame-locked video clips and a framework-agnostic scroll engine. By cyw (@oso95, MIT), SinoBee edition."
+      },
+      "taiwan-honest-human": {
+        "title": "Taiwan Chinese, honestly",
+        "body": "Rewrites Chinese text for Taiwan readers: Traditional characters, Taiwan wording and punctuation, a professional tone without filler, and every fact, figure and quote checked against sources, with unverifiable claims flagged rather than stated."
       }
     },
     "howTitle": "How skills work",
