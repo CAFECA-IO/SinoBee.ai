@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { useTestDb } from "./helpers/testdb";
@@ -22,7 +22,7 @@ before(async () => {
   await node.start();
   Object.assign(process.env, {
     BOLT_RPC_URL: node.url, BOLT_WALLET_KEY: WALLET, BOLT_MASTER_KEY: randomBytes(32).toString("hex"),
-    BOLT_CERTIFICATES: node.certificates, STORAGE_LOCAL_DIR: path.join(dir, "storage"), BOLT_DEAL_EPOCHS: "100", BOLT_RENEW_BELOW_EPOCHS: "10",
+    BOLT_STORAGE: "1", NOTARY_SIGNING_KEY: generateKeyPairSync("ed25519").privateKey.export({ format: "der", type: "pkcs8" }).toString("base64"), STORAGE_LOCAL_DIR: path.join(dir, "storage"), BOLT_DEAL_EPOCHS: "100", BOLT_RENEW_BELOW_EPOCHS: "10",
   });
   ({ db } = await import("../src/lib/db"));
   storage = await import("../src/lib/storage");
@@ -153,70 +153,13 @@ test("without a mirror the local copy is removed once stored, and reads come fro
   }
 });
 
-test("content hashes are notarized with Certificates and verifiable by code", async () => {
-  const files = [certs.hashFile(Buffer.from("TOOL.json body")), certs.hashFile(Buffer.from("README"))];
-  const a = await keeper.requestAnchor("tool-version", "tv1", files);
-  assert.ok(a);
-  await keeper.anchorPending();
-  const done = await db.anchor.findUniqueOrThrow({ where: { id: a!.id } });
-  assert.equal(done.status, "issued");
-  const expect = certs.encodeCode(certs.codeOf(certs.rootOf(files), site as `0x${string}`, done.salt as `0x${string}`));
-  assert.equal(done.code, expect);
-  assert.equal(certs.decodeCode(certs.formatCode(done.code!).toLowerCase()), certs.codeOf(certs.rootOf(files), site as `0x${string}`, done.salt as `0x${string}`));
-  const c = node.certs.get(certs.decodeCode(done.code!)!)!;
-  assert.equal(c.root, certs.rootOf(files));
-  // the manifest kept in the deal is the explorer's canonical JSON (hashes and sizes, no names)
-  const { cidFromBytes } = await import("../src/lib/boltchain/cid");
-  const { hexToBytes } = await import("viem");
-  const manifest = node.blocks.get(cidFromBytes(hexToBytes(c.manifest)))!;
-  assert.deepEqual(Buffer.from(manifest), Buffer.from(certs.certManifest(files, done.salt as `0x${string}`)));
-  assert.equal(node.deals[Number(c.deal)].owner.toLowerCase(), node.certificates);
-  // idempotent per target
-  assert.equal((await keeper.requestAnchor("tool-version", "tv1", files))!.id, a!.id);
-});
-
-test("public certificates keep the files themselves: legal markdown can be downloaded block by block and checked", async () => {
-  const { snapshotLegal, legalCertificate } = await import("../src/lib/legal-versions");
-  const v = await snapshotLegal("terms", "zh-TW");
-  const queued = await db.anchor.findUniqueOrThrow({ where: { targetType_targetId: { targetType: "legal", targetId: v.id } } });
-  assert.equal(queued.publicFiles, true);
-  assert.deepEqual(await legalCertificate(v.id), { code: null, pending: true, publicFiles: true });
-  await keeper.anchorPending(20);
-  const done = await db.anchor.findUniqueOrThrow({ where: { id: queued.id } });
-  assert.equal(done.status, "issued", done.error ?? "");
-  assert.equal((await db.legalVersion.findUniqueOrThrow({ where: { id: v.id } })).anchorCode, done.code);
-  assert.deepEqual(await legalCertificate(v.id), { code: done.code, pending: false, publicFiles: true });
-  const c = node.certs.get(certs.decodeCode(done.code!)!)!;
-  assert.equal(c.publicFiles, true);
-  // what the explorer does (verify.js downloadFile): manifest → chunks → bytes, checked against the certificate
-  const { cidFromBytes, checkBlock } = await import("../src/lib/boltchain/cid");
-  const { hexToBytes } = await import("viem");
-  const mcid = cidFromBytes(hexToBytes(c.manifest));
-  const [mb] = await swarm.getBlocks([mcid]);
-  const man = JSON.parse(Buffer.from(mb).toString("utf8")) as { files: { sha256: string; chunks: string[] }[] };
-  assert.equal(man.files.length, 1);
-  assert.ok(man.files[0].chunks.length >= 1);
-  const parts = await swarm.getBlocks(man.files[0].chunks);
-  parts.forEach((b, i) => checkBlock(man.files[0].chunks[i], b));
-  const text = Buffer.concat(parts.map((b) => Buffer.from(b))).toString("utf8");
-  assert.equal(text, v.markdown, "the exact markdown is on Boltchain");
-  assert.equal(certs.hashFile(Buffer.from(text, "utf8")).sha256, `0x${v.sha256}`);
-  assert.deepEqual(Buffer.from(mb), Buffer.from(certs.certManifest(done.files as never, done.salt as `0x${string}`, [man.files[0].chunks])));
-  // every block (manifest and chunks) is listed in the deal the certificate paid for
-  const hosted = node.hosted.get(cidFromBytes(hexToBytes(node.deals[Number(c.deal)].root)))!;
-  assert.ok(hosted.has(mcid) && man.files[0].chunks.every((x) => hosted.has(x)));
-});
-
-test("public certificates: files larger than one block are cut into 256 KiB blocks; content must match the hashes", async () => {
+test("file hashes and codes keep the Boltchain format (the notary reuses them)", async () => {
   const big = randomBytes(600 * 1024);
-  const chunks = certs.chunkFile(big);
-  assert.equal(chunks.length, 3);
-  assert.deepEqual(chunks.map((c) => c.bytes.length), [262144, 262144, 600 * 1024 - 524288]);
+  assert.deepEqual(certs.chunkFile(big).map((c) => c.bytes.length), [262144, 262144, 600 * 1024 - 524288]);
   assert.equal(certs.chunkFile(new Uint8Array(0)).length, 1, "an empty file is one empty block");
-  const f = certs.hashFile(big);
-  const r = await certs.issue([f], certs.newSalt(), [big]);
-  assert.equal(node.certs.get(r.codeHex)!.publicFiles, true);
-  await assert.rejects(certs.issue([f], certs.newSalt(), [randomBytes(10)]), /does not match its hashes/);
+  const files = [certs.hashFile(Buffer.from("TOOL.json body")), certs.hashFile(Buffer.from("README"))];
+  const code = certs.codeOf(certs.rootOf(files), site as `0x${string}`, `0x${"11".repeat(32)}`);
+  assert.equal(certs.decodeCode(certs.formatCode(certs.encodeCode(code)).toLowerCase()), code);
 });
 
 test("policies: shares keep 2 copies only until they expire; expired objects are shredded", async () => {
@@ -295,10 +238,52 @@ test("objects stored before Boltchain are migrated; skill versions get a certifi
   const u = await db.user.create({ data: { account: "0x" + "7".repeat(40), publisher: "old" } });
   const sk = await db.skill.create({ data: { publisherId: u.id, name: "pkg", description: "d" } });
   const v = await db.skillVersion.create({ data: { skillId: sk.id, version: "1.0.0", contentHash: "sha256:x", bundleKey: key, bundleSize: 10, manifest: {}, skillMd: "# md", files: {} } });
-  await keeper.requestAnchor("skill-version", v.id, [certs.hashFile(Buffer.from("old bundle")), certs.hashFile(Buffer.from("# md"))]);
-  await keeper.anchorPending(20);
+  const { requestAnchor } = await import("../src/lib/notary");
+  await requestAnchor("skill-version", v.id, [certs.hashFile(Buffer.from("old bundle")), certs.hashFile(Buffer.from("# md"))]);
   const after = await db.skillVersion.findUniqueOrThrow({ where: { id: v.id } });
-  assert.match(after.anchorCode ?? "", /^[0-9A-HJKMNP-TV-Z]{16}$/);
+  assert.match(after.anchorCode ?? "", /^[0-9A-HJKMNP-TV-Z]{16}$/, "signed at once by the notary");
+});
+
+test("paused storage: new objects stay in the mirror; objects kept only on Boltchain are brought home; overwrites are never undone", async () => {
+  // an object stored on Boltchain without a mirror copy
+  process.env.BOLT_MIRROR = "0";
+  const key = "results/home/only-on-chain.bin";
+  const body = randomBytes(2048);
+  await storage.putObject(key, body);
+  await keeper.storePending(20);
+  delete process.env.BOLT_MIRROR;
+  assert.equal((await db.storageObject.findUniqueOrThrow({ where: { key } })).mirrored, false);
+  assert.equal(existsSync(path.join(dir, "storage", key)), false);
+
+  process.env.BOLT_STORAGE = "0";
+  try {
+    assert.equal(config.boltchain.enabled, false);
+    assert.equal(config.boltchain.reachable, true);
+    // reads still fall back to Boltchain while paused
+    assert.deepEqual(await storage.getObject(key), body);
+    // a new object: mirror only, not tracked
+    await storage.putObject("results/home/new.txt", Buffer.from("new"));
+    assert.equal(await db.storageObject.count({ where: { key: "results/home/new.txt" } }), 0);
+    // the keeper copies the on-chain-only object home
+    await keeper.keeperTick();
+    const row = await db.storageObject.findUniqueOrThrow({ where: { key } });
+    assert.equal(row.mirrored, true);
+    assert.deepEqual(await storage.getObject(key), body);
+    // overwriting a tracked key while paused retires the old chain copy instead of letting it come back
+    const k2 = "results/home/overwrite.bin";
+    process.env.BOLT_STORAGE = "1";
+    process.env.BOLT_MIRROR = "0";
+    await storage.putObject(k2, Buffer.from("old"));
+    await keeper.storePending(20);
+    delete process.env.BOLT_MIRROR;
+    process.env.BOLT_STORAGE = "0";
+    await storage.putObject(k2, Buffer.from("new content"));
+    assert.equal((await db.storageObject.findUniqueOrThrow({ where: { key: k2 } })).status, "DELETED");
+    await keeper.keeperTick();
+    assert.equal((await storage.getObject(k2)).toString(), "new content");
+  } finally {
+    process.env.BOLT_STORAGE = "1";
+  }
 });
 
 test("gas headroom covers the testnet's gas variance", async () => {

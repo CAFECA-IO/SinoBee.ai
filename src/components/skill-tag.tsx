@@ -1,10 +1,10 @@
 import type { SkillTag } from "@/lib/skills/official";
 
 /**
- * Small SVG marks for a skill: 官方 / 已驗證 / 社群, 已審核 / 待審核 and the Boltchain certificate.
+ * Small SVG marks for a skill: 官方 / 已驗證 / 社群, 已審核 / 待審核 and the notary receipt (BorgChain).
  * Only the icon is shown; the text appears on hover / keyboard focus (data-tip) and is read by screen readers.
  */
-export type MarkKind = SkillTag | "approved" | "pending" | "boltchain";
+export type MarkKind = SkillTag | "approved" | "pending" | "notary";
 export type Mark = { kind: MarkKind; label: string };
 
 const COLOR: Record<MarkKind, string> = {
@@ -13,7 +13,7 @@ const COLOR: Record<MarkKind, string> = {
   community: "bg-panel-2 text-muted",
   approved: "bg-accent-soft text-ok",
   pending: "bg-warn-soft text-warn",
-  boltchain: "bg-accent-soft text-accent",
+  notary: "bg-accent-soft text-accent",
 };
 
 const PATHS: Record<MarkKind, React.ReactNode> = {
@@ -60,11 +60,11 @@ const PATHS: Record<MarkKind, React.ReactNode> = {
       <path d="m19.2 18.2 2.6 2.6" />
     </>
   ),
-  // lightning bolt in a hexagon: Boltchain certificate
-  boltchain: (
+  // check in a hexagon: notary receipt (anchored on BorgChain)
+  notary: (
     <>
       <path d="M12 2.8 19.9 7.4v9.2L12 21.2 4.1 16.6V7.4z" />
-      <path d="M13 6.8 9 13h3.2l-1.2 4.2 4-6.2H12z" fill="currentColor" stroke="none" />
+      <path d="m8.6 12.2 2.3 2.3 4.6-4.8" />
     </>
   ),
 };
@@ -98,7 +98,7 @@ export function SkillMarks({ marks, size, tip, className = "" }: { marks: Mark[]
 }
 
 /**
- * The marks a skill shows, in a fixed order: tag, review state, Boltchain.
+ * The marks a skill shows, in a fixed order: tag, review state, notary receipt.
  * `version` is the version being shown (the card: the latest listed version).
  */
 export function skillMarks(
@@ -109,6 +109,6 @@ export function skillMarks(
   const marks: Mark[] = [{ kind: tag, label: label(tag) }];
   if (version?.status === "APPROVED") marks.push({ kind: "approved", label: label("approved") });
   else if (version?.status === "PENDING_REVIEW") marks.push({ kind: "pending", label: label("pending") });
-  if (version?.anchorCode) marks.push({ kind: "boltchain", label: label("boltchain") });
+  if (version?.anchorCode) marks.push({ kind: "notary", label: label("notary") });
   return marks;
 }

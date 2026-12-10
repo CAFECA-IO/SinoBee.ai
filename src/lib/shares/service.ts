@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "../db";
 import { HttpError } from "../errors";
 import { deleteObject, getObject, putObject } from "../storage";
-import { requestAnchor } from "../boltchain/keeper";
+import { requestAnchor } from "../notary";
 import { hashFile } from "../boltchain/certificates";
 import type { User } from "@/generated/prisma/client";
 

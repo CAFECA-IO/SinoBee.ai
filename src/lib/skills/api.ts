@@ -1,6 +1,6 @@
 import type { Skill, SkillTag, SkillVersion, User } from "@/generated/prisma/client";
 import { bundleUrl } from "./service";
-import { certUrl } from "../boltchain/certificates";
+import { certUrl } from "../notary";
 import { securityStatus } from "../bench-suites";
 
 export const LISTED = { status: { in: ["PENDING_REVIEW", "APPROVED"] as ("PENDING_REVIEW" | "APPROVED")[] }, scanVerdict: { not: "DANGEROUS" as const } };

@@ -38,6 +38,7 @@ function connectors(): Connector[] {
     { id: "ollama", name: "Ollama", family: "local", conn: ["llm.base.ollama"] },
     { id: "locutus", name: "Locutus", family: "local", conn: ["locutus.enabled", "locutus.publicUrl", "locutus.hubPort", "locutus.hubSecret"] },
     { id: "storage", name: "", family: "storage", conn: keysOf("storage") },
+    { id: "notary", name: "BorgChain", family: "storage", conn: keysOf("notary") },
     { id: "boltchain", name: "Boltchain", family: "storage", conn: keysOf("boltchain") },
     { id: "cafeca", name: "CAFECA", family: "identity", conn: keysOf("cafeca") },
     { id: "hub", name: "", family: "identity", conn: keysOf("hub") },
@@ -73,7 +74,7 @@ export async function Services({ sp, superAdmin, locale }: { sp: AdminParams; su
   const v = settingsForAdmin();
   const items: SettingItem[] = v.items.map((i) => ({ ...i, label: zh ? i.label.zh : i.label.en, help: i.help ? (zh ? i.help.zh : i.help.en) : undefined, link: i.link ? { url: i.link.url, label: zh ? i.link.label.zh : i.link.label.en } : undefined }));
   const mine = items.filter((i) => current.conn.includes(i.key) || current.limits?.includes(i.key));
-  const titles = Object.fromEntries(["payments", "apiKeys", "llm", "storage", "boltchain", "cafeca", "hub", "site", "retention"].map((g) => [g, ts(`group.${g}`)]));
+  const titles = Object.fromEntries(["payments", "apiKeys", "llm", "storage", "boltchain", "notary", "cafeca", "hub", "site", "retention"].map((g) => [g, ts(`group.${g}`)]));
 
   // 提供項目 and 活動
   const now = new Date();

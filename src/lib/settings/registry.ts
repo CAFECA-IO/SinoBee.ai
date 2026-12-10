@@ -38,7 +38,7 @@ export type SettingDef = {
   ui?: Ui;
 };
 
-export const GROUPS = ["site", "payments", "apiKeys", "llm", "cafeca", "legal", "pricing", "retention", "storage", "boltchain", "hub", "runner", "crowd"] as const;
+export const GROUPS = ["site", "payments", "apiKeys", "llm", "cafeca", "legal", "pricing", "retention", "storage", "boltchain", "notary", "hub", "runner", "crowd"] as const;
 export type SettingGroup = (typeof GROUPS)[number];
 
 /** payment providers offered in /admin → Settings → Payments; each lists its own fields below */
@@ -122,13 +122,12 @@ export const SETTINGS: SettingDef[] = [
   { key: "storage.s3AccessKeyId", env: "AWS_ACCESS_KEY_ID", type: "secret", group: "storage", label: L("AWS Access Key ID（留空用主機角色）", "AWS access key ID (empty = instance role)"), restart: true },
   { key: "storage.s3SecretAccessKey", env: "AWS_SECRET_ACCESS_KEY", type: "secret", group: "storage", label: L("AWS Secret Access Key", "AWS secret access key"), restart: true },
 
-  // ───── Boltchain ─────
+  // ───── Boltchain (SwarmStorage; paused by default) ─────
+  { key: "boltchain.storage", env: "BOLT_STORAGE", type: "bool", group: "boltchain", default: "0", label: L("鏈上儲存（SwarmStorage）", "On-chain storage (SwarmStorage)"), help: L("預設關閉：成果只存在 S3／本機。關閉時仍會把只在 Boltchain 上的舊物件搬回鏡像（需要節點 RPC）", "Off by default: results stay in S3 / local storage. While off, older objects kept only on Boltchain are copied back to the mirror (needs the node RPC)") },
   { key: "boltchain.rpcUrl", env: "BOLT_RPC_URL", type: "url", group: "boltchain", label: L("節點 RPC", "Node RPC"), help: L("npm run swarm 會自動啟動本機節點並帶入", "npm run swarm starts a local node and sets it") },
   { key: "boltchain.chainId", env: "BOLT_CHAIN_ID", type: "number", group: "boltchain", default: "8018", label: L("Chain ID", "Chain ID") },
   { key: "boltchain.walletKey", env: "BOLT_WALLET_KEY", type: "secret", group: "boltchain", generate: "evm-key", label: L("網站錢包私鑰（自動產生）", "Site wallet key (generated)") },
   { key: "boltchain.masterKey", env: "BOLT_MASTER_KEY", type: "secret", group: "boltchain", generate: "hex32", label: L("物件金鑰主密鑰（自動產生）", "Object master key (generated)") },
-  { key: "boltchain.certificates", env: "BOLT_CERTIFICATES", type: "text", group: "boltchain", label: L("Certificates 合約（留空不存證）", "Certificates contract (empty = no notarization)") },
-  { key: "boltchain.explorer", env: "BOLT_EXPLORER_URL", type: "url", group: "boltchain", default: "https://boltchain.cafeca.io", label: L("區塊瀏覽器", "Explorer") },
   { key: "boltchain.replicas", env: "BOLT_REPLICAS", type: "number", group: "boltchain", default: "3", label: L("副本數", "Replicas") },
   { key: "boltchain.epochs", env: "BOLT_DEAL_EPOCHS", type: "number", group: "boltchain", default: "720", label: L("每次購買 epoch 數", "Epochs per deal") },
   { key: "boltchain.epochSeconds", env: "BOLT_EPOCH_SECONDS", type: "number", group: "boltchain", default: "3600", label: L("每 epoch 秒數", "Seconds per epoch") },
@@ -136,6 +135,16 @@ export const SETTINGS: SettingDef[] = [
   { key: "boltchain.renewBelow", env: "BOLT_RENEW_BELOW_EPOCHS", type: "number", group: "boltchain", default: "48", label: L("剩餘 epoch 低於此值時續約", "Renew below (epochs)") },
   { key: "boltchain.maxPriceWei", env: "BOLT_MAX_PRICE_WEI", type: "text", group: "boltchain", label: L("最高價格（wei / GiB / epoch）", "Max price (wei / GiB / epoch)") },
   { key: "boltchain.mirror", env: "BOLT_MIRROR", type: "bool", group: "boltchain", default: "1", label: L("保留鏡像副本", "Keep a mirror copy") },
+
+  // ───── 存證 (notary on BorgChain) ─────
+  { key: "notary.signingKey", env: "NOTARY_SIGNING_KEY", type: "secret", group: "notary", generate: "ed25519-pkcs8", label: L("存證簽章私鑰（自動產生）", "Notary signing key (generated)"), help: L("每張存證收據都以這把金鑰簽章；公鑰公布在 /.well-known/sinobee-notary.json", "Every receipt is signed with it; the public key is published at /.well-known/sinobee-notary.json") },
+  { key: "notary.previousKeys", env: "NOTARY_PREVIOUS_KEYS", type: "list", group: "notary", label: L("舊公鑰（仍可驗證）", "Previous public keys (still accepted)") },
+  { key: "notary.walletKey", env: "NOTARY_WALLET_KEY", type: "secret", group: "notary", generate: "evm-key", label: L("上鏈錢包私鑰（自動產生）", "Anchoring wallet key (generated)"), help: L("每批收據的 Merkle root 由這個錢包寫上 BorgChain；請轉入少量 nanite 支付手續費", "This wallet writes each batch's Merkle root to BorgChain; send it a little nanite for gas") },
+  { key: "notary.rpcUrl", env: "NOTARY_RPC_URL", type: "url", group: "notary", default: "https://borg-rpc.caloud.tw", label: L("BorgChain RPC", "BorgChain RPC") },
+  { key: "notary.chainId", env: "NOTARY_CHAIN_ID", type: "number", group: "notary", default: "28222", label: L("Chain ID", "Chain ID") },
+  { key: "notary.explorer", env: "NOTARY_EXPLORER_URL", type: "url", group: "notary", default: "https://borg-explorer.caloud.tw", label: L("區塊瀏覽器", "Explorer") },
+  { key: "notary.batchMinutes", env: "NOTARY_BATCH_MINUTES", type: "number", group: "notary", default: "60", label: L("上鏈間隔", "Anchoring interval") },
+  { key: "notary.lowBalanceWei", env: "NOTARY_LOW_BALANCE_WEI", type: "text", group: "notary", default: "10000000000000000", label: L("低餘額警示（wei）", "Low balance alert (wei)") },
 
   // ───── Skill Hub ─────
   { key: "hub.signingKey", env: "HUB_SIGNING_KEY", type: "secret", group: "hub", generate: "ed25519-pkcs8", label: L("技能簽章私鑰（自動產生）", "Skill signing key (generated)") },

@@ -36,7 +36,7 @@ import "dotenv/config";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
-import { DEFAULT_CERTIFICATES, dockerAvailable, isLocalRpc, siteAddress, startNode, stopNode, waitForNode } from "./boltchain-node";
+import { dockerAvailable, isLocalRpc, siteAddress, startNode, stopNode, waitForNode } from "./boltchain-node";
 import { NETWORK, SERVICE, minimaxH3, ollama, postgres, sinobeeImage, stopServices } from "./docker-services";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -86,8 +86,19 @@ let nodeStarted = false;
 
 /** Local Boltchain node unless one is configured (see scripts/boltchain-node.ts) */
 async function boltchain() {
-  const { sv } = await import("../src/lib/settings/cache");
+  const { sv, svBool } = await import("../src/lib/settings/cache");
   const blog = (l: string) => log("bolt", l);
+  // storage on Boltchain is paused by default (CAFECA moved to BorgChain); the node is only needed to store, or to
+  // bring back objects that are kept on Boltchain alone
+  if (!svBool("boltchain.storage")) {
+    const { db } = await import("../src/lib/db");
+    const left = await db.storageObject.count({ where: { status: "STORED", mirrored: false } }).catch(() => 0);
+    if (!left) {
+      blog("Boltchain storage is paused: no node needed (notarization runs on BorgChain)");
+      return;
+    }
+    blog(`Boltchain storage is paused; starting the node to bring ${left} object(s) back into the mirror`);
+  }
   const rpcPort = Number(process.env.BOLT_NODE_RPC_PORT || 8545);
   const url = sv("boltchain.rpcUrl") || `http://127.0.0.1:${rpcPort}`;
   const addr = siteAddress(sv("boltchain.walletKey"));
@@ -108,7 +119,6 @@ async function boltchain() {
   // filled in by swarm, not chosen by the admin: marked so /admin shows them as "由 swarm 帶入" and lets the admin override them
   const mark = (name: string) => (process.env.SINOBEE_SWARM_ENV = [...new Set([...(process.env.SINOBEE_SWARM_ENV ?? "").split(",").filter(Boolean), name])].join(","));
   if (!sv("boltchain.rpcUrl")) (process.env.BOLT_RPC_URL = url), mark("BOLT_RPC_URL");
-  if (!sv("boltchain.certificates")) (process.env.BOLT_CERTIFICATES = DEFAULT_CERTIFICATES), mark("BOLT_CERTIFICATES");
 }
 
 /** Move .env settings into the database and create missing keys */

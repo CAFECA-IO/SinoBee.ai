@@ -7,7 +7,7 @@ import { SkillMarks, type Mark } from "./skill-tag";
 
 /**
  * title: a localized display name (official skills); official: kept for callers (the 官方 mark carries it);
- * marks: 官方 / 社群, 已審核 / 待審核 and Boltchain as icons (text on hover) — see skillMarks()
+ * marks: 官方 / 社群, 已審核 / 待審核 and the notary receipt as icons (text on hover) — see skillMarks()
  */
 export function SkillCard({ skill, title, marks = [], extra }: {
   skill: Skill & { publisher: User };

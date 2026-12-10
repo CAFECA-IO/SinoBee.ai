@@ -12,7 +12,8 @@ import "dotenv/config";
 import { config } from "../src/lib/config";
 import { db } from "../src/lib/db";
 import { getObject, registerExisting } from "../src/lib/storage";
-import { keeperTick, requestAnchor, storageStatus } from "../src/lib/boltchain/keeper";
+import { keeperTick, storageStatus } from "../src/lib/boltchain/keeper";
+import { requestAnchor } from "../src/lib/notary";
 import { hashFile } from "../src/lib/boltchain/certificates";
 
 const args = new Set(process.argv.slice(2));
@@ -39,7 +40,7 @@ async function collect(): Promise<Item[]> {
 
 async function main() {
   if (!config.boltchain.enabled && !dry) {
-    console.error("Boltchain storage is off: set BOLT_RPC_URL, BOLT_WALLET_KEY and BOLT_MASTER_KEY (npm run swarm fills them in)");
+    console.error("Boltchain storage is off: turn on boltchain.storage and set BOLT_RPC_URL, BOLT_WALLET_KEY and BOLT_MASTER_KEY");
     process.exit(1);
   }
   const items = await collect();
@@ -67,15 +68,14 @@ async function main() {
         console.warn(`skip ${v.bundleKey}: ${e instanceof Error ? e.message : e}`);
       }
     }
-    console.log(`${dry ? "would notarize" : "queued notarization of"} ${n} skill version(s)`);
+    console.log(`${dry ? "would notarize" : "signed receipts for"} ${n} skill version(s)`);
   }
 
   if (args.has("--run") && !dry) {
     for (let i = 0; i < 1000; i++) {
       const left = await db.storageObject.count({ where: { status: "PENDING", nextTryAt: { lte: new Date() } } });
-      const anchors = await db.anchor.count({ where: { status: "pending", nextTryAt: { lte: new Date() } } });
-      if (!left && !anchors) break;
-      console.log(`pass ${i + 1}: ${left} object(s), ${anchors} anchor(s) waiting`);
+      if (!left) break;
+      console.log(`pass ${i + 1}: ${left} object(s) waiting`);
       await keeperTick();
     }
     console.log(JSON.stringify(await storageStatus(), (_, v) => (typeof v === "bigint" ? v.toString() : v), 2));

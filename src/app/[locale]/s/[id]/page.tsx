@@ -7,7 +7,8 @@ import { loadShare, readDoc } from "@/lib/shares/service";
 import { shareMetadata } from "@/lib/shares/metadata";
 import { viewCap } from "@/lib/shares/view-cap";
 import { SharedDoc, encodePath, isDocFile } from "@/components/share-doc";
-import { certUrl, formatCode } from "@/lib/boltchain/certificates";
+import { formatCode } from "@/lib/boltchain/certificates";
+import { certPath } from "@/lib/notary/paths";
 import { Markdown } from "@/components/markdown";
 import { LocalDate } from "@/components/date";
 import { MermaidBlocks } from "@/components/mermaid-blocks";
@@ -141,7 +142,7 @@ export default async function SharePage({ params }: { params: Promise<{ locale: 
         <h2 className="h3">{t("integrity")}</h2>
         <div className="break-all font-mono text-xs text-muted">{share.contentHash}</div>
         {share.anchorCode ? (
-          <p>{t("anchored")} <a className="font-mono text-accent" href={certUrl(share.anchorCode)} target="_blank" rel="noopener">{formatCode(share.anchorCode)}</a></p>
+          <p>{t("anchored")} <Link className="font-mono text-accent" href={certPath(share.anchorCode)}>{formatCode(share.anchorCode)}</Link></p>
         ) : (
           <p className="text-muted">{t("anchorPending")}</p>
         )}

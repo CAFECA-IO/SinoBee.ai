@@ -30,6 +30,7 @@ import { screeningTick } from "../src/lib/crowd/screening";
 import { snapshotAllLegal } from "../src/lib/legal-versions";
 import { MockExecutor } from "./mock-executor";
 import { keeperTick } from "../src/lib/boltchain/keeper";
+import { notaryTick } from "../src/lib/notary";
 import { loadSettings } from "../src/lib/settings/store";
 import { crowdTick, settleTask } from "../src/lib/crowd/lifecycle";
 import { mirrorEvent } from "../src/lib/crowd/agent";
@@ -273,10 +274,20 @@ async function cleanup() {
   if (dead.count) log("requeued stale tasks", dead.count);
 }
 
+/** Notary: sign receipts, batch them and anchor each batch on BorgChain (beside the task loop) */
+async function notaryLoop() {
+  if (process.env.NOTARY === "0") return;
+  log(`notary on (BorgChain ${config.notary.chainId}${config.notary.anchoring ? "" : ", anchoring off"})`);
+  while (!stopping) {
+    await notaryTick().catch((e) => log("notary error", e));
+    await new Promise((r) => setTimeout(r, 60_000));
+  }
+}
+
 /** Boltchain storage runs beside the task loop so slow chain transactions never delay tasks */
 async function keeperLoop() {
-  if (!config.boltchain.enabled || process.env.STORAGE_KEEPER === "0") return;
-  log("storage keeper on (Boltchain)");
+  if (process.env.STORAGE_KEEPER === "0") return;
+  log(config.boltchain.enabled ? "storage keeper on (Boltchain)" : "storage keeper: Boltchain storage paused (mirror only)");
   while (!stopping) {
     await keeperTick().catch((e) => log("storage keeper error", e));
     await new Promise((r) => setTimeout(r, 30_000));
@@ -285,6 +296,7 @@ async function keeperLoop() {
 
 async function loop() {
   void keeperLoop();
+  void notaryLoop();
   log(`started (mode=${config.runner.mode}, concurrency=${config.runner.concurrency})`);
   let lastCleanup = 0;
   let lastReconcile = 0;

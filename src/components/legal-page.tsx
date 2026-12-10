@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Markdown } from "./markdown";
-import { BoltchainBadge } from "./boltchain-badge";
+import { NotaryBadge } from "./notary-badge";
 import { config } from "@/lib/config";
 import { LEGAL_DOCS, legalPath, type LegalDoc } from "@/lib/legal";
 import { legalCertificate, snapshotLegal } from "@/lib/legal-versions";
@@ -25,16 +25,16 @@ export async function LegalPage({ doc, locale }: { doc: LegalDoc; locale: string
         <p className="text-sm text-muted">{t("effective", { date: config.legal.effective })}</p>
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
           {cert.code ? (
-            <BoltchainBadge code={cert.code} title={t("notary.title")} />
+            <NotaryBadge code={cert.code} title={t("notary.title")} />
           ) : (
-            <span className="chip">{config.boltchain.enabled ? t("notary.pending") : t("notary.off")}</span>
+            <span className="chip">{config.notary.enabled ? t("notary.pending") : t("notary.off")}</span>
           )}
           <span className="font-mono">{t("notary.version", { v: version.version, sha: version.sha256.slice(0, 16) + "…" })}</span>
           <a href={`/api/legal/${version.id}`} className="text-accent underline" title={t("notary.verify")}>
             {t("notary.markdown")}
           </a>
         </div>
-        {cert.publicFiles && <p className="text-xs text-muted">{cert.code ? t("notary.public") : t("notary.publicPending")}</p>}
+        {cert.publicFiles && cert.code && <p className="text-xs text-muted">{t("notary.public")}</p>}
       </header>
       <article className="card p-6 sm:p-8">
         <Markdown>{version.markdown}</Markdown>

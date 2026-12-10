@@ -30,8 +30,8 @@ export async function snapshotLegal(doc: LegalDoc, locale: string) {
       row = await db.legalVersion.findUniqueOrThrow({ where: { doc_locale_sha256: { doc, locale: loc, sha256: hash } } });
     }
   }
-  if (!row.anchorCode && config.boltchain.enabled) {
-    const { requestAnchor } = await import("./boltchain/keeper");
+  if (!row.anchorCode && config.notary.enabled) {
+    const { requestAnchor } = await import("./notary");
     const { hashFile } = await import("./boltchain/certificates");
     await requestAnchor("legal", row.id, [hashFile(new TextEncoder().encode(markdown))], { publicFiles: true }).catch((e) => console.warn("legal anchor", (e as Error).message));
   }
@@ -44,11 +44,11 @@ export async function snapshotAllLegal() {
   return rows;
 }
 
-/** Certificate state of a version for the page: issued code, or pending when Boltchain is on */
+/** Receipt state of a version for the page: its code (signed at once by the notary), or pending while it waits for the key */
 export async function legalCertificate(versionId: string) {
-  const row = await db.legalVersion.findUnique({ where: { id: versionId } });
   const anchor = await db.anchor.findUnique({ where: { targetType_targetId: { targetType: "legal", targetId: versionId } } });
   const publicFiles = !!anchor?.publicFiles;
-  if (row?.anchorCode) return { code: row.anchorCode, pending: false, publicFiles };
-  return { code: anchor?.code ?? null, pending: !!anchor && anchor.status !== "issued", publicFiles };
+  const code = anchor?.signature ? anchor.code : null;
+  if (code) return { code, pending: false, anchored: anchor!.status === "anchored", publicFiles };
+  return { code: null, pending: !!anchor, anchored: false, publicFiles };
 }

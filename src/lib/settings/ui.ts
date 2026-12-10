@@ -133,9 +133,16 @@ export const UI: Record<string, Ui> = {
   "boltchain.maxPriceWei": { control: "number", unit: L("wei", "wei"), big: true, note: L("留空 = 不限", "empty = no limit") },
   "boltchain.walletKey": { danger: L("更換等於換一個錢包，舊錢包的餘額不會轉移", "replacing it is a different wallet; the old balance does not move") },
   "boltchain.masterKey": { danger: L("更換後，已加密的成果全部無法解開，這不能復原", "after replacing it, every encrypted result can no longer be opened; this cannot be undone") },
+  "notary.chainId": { unit: L("ID", "ID"), min: 1, max: 4294967295, integer: true },
+  "notary.batchMinutes": { unit: L("分鐘", "min"), min: 5, max: 1440, integer: true },
+  "notary.lowBalanceWei": { control: "number", unit: L("wei", "wei"), big: true },
+  "notary.walletKey": { danger: L("更換等於換一個錢包，舊錢包的 nanite 不會轉移", "replacing it is a different wallet; the old nanite does not move") },
+  "notary.signingKey": { danger: L("更換前請把舊公鑰加到「舊公鑰」，否則已發出的收據無法驗證", "add the old public key to Previous public keys first, or issued receipts stop verifying") },
+  "boltchain.storage": { danger: L("開啟後新成果會付費存到 Boltchain 測試網，測試網可能重置", "when on, new results are stored (paid) on the Boltchain testnet, which may be reset"), dangerWhen: ["1"] },
   "boltchain.mirror": { danger: L("不保留鏡像時，Boltchain 讀不到就沒有其他副本", "without the mirror there is no other copy when Boltchain cannot be read"), dangerWhen: ["0"] },
   // ───── Skill Hub signing
   "hub.signingKey": { danger: L("請用「產生新的簽章金鑰」更換；手動貼上會讓已簽章的技能驗證失敗", "use “Rotate signing key”; pasting one makes signed skills fail verification") },
+  "notary.previousKeys": { item: { pattern: "^[A-Za-z0-9+/=_-]{43,44}$", message: L("要是 32 bytes 的 ed25519 公鑰（base64 或 base64url）", "must be a 32-byte ed25519 public key (base64 or base64url)") } },
   "hub.previousKeys": { readOnly: true, item: { pattern: "^[A-Za-z0-9+/=]{16,}$", message: L("要是 base64 公鑰", "must be a base64 public key") } },
   // ───── task runner
   "runner.mode": { options: { docker: { label: L("Docker 容器", "Docker containers") }, mock: { label: L("模擬（不執行）", "Simulated (nothing runs)") } }, danger: L("模擬模式下任務不會真的執行", "in simulated mode tasks do not really run"), dangerWhen: ["mock"] },

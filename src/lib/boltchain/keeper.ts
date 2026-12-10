@@ -1,15 +1,16 @@
 import { config } from "../config";
 import { db } from "../db";
-import { mirrorDelete, mirrorGet } from "../storage";
+import { mirrorDelete, mirrorGet, mirrorPut } from "../storage";
 import { siteAccount, publicClient, SWARM, swarmAbi, walletClient, currentEpoch, assertNodeReady, nodeProblem } from "./chain";
 import { wrapKey } from "./keys";
-import { cancelDeal, closeDeal, extendDeal, storeSealed, MAX_DEAL_EPOCHS, dealInfo, epochsUntil, openSlots } from "./swarm";
-import { issue, type FileHash } from "./certificates";
+import { cancelDeal, closeDeal, extendDeal, storeSealed, MAX_DEAL_EPOCHS, dealInfo, epochsUntil, openSlots, readSealed } from "./swarm";
+import { unwrapKey } from "./keys";
 
 /**
  * Storage keeper (run by the worker every minute, or `npm run storage-keeper`):
  *  1. store   — seal PENDING objects with bolt-vault and pay a SwarmStorage deal (the site pays, decision 1)
- *  2. anchor  — notarize content hashes with the Certificates contract (decision 3)
+ *  2. home    — while on-chain storage is paused (boltchain.storage off), copy objects kept only on Boltchain back
+ *               into the mirror so nothing depends on the testnet (notarization moved to src/lib/notary, BorgChain)
  *  3. renew   — extend deals that are about to end
  *  4. cancel  — cancel deals of deleted objects (their keys are already destroyed)
  *  5. close   — close ended deals so unused escrow is refunded, then withdraw refunds
@@ -217,59 +218,27 @@ export async function checkBalance() {
   return bal;
 }
 
-// ---------- anchors (notarization) ----------
+// ---------- bring objects home (storage paused) ----------
 
-/**
- * Queue content hashes to be notarized (idempotent per target). Files are hashed now; nothing else is kept. With
- * `publicFiles` the content is read back from the target when the certificate is issued (see publicContent) and kept
- * on Boltchain for anyone to download.
- */
-export async function requestAnchor(targetType: string, targetId: string, files: FileHash[], opts: { publicFiles?: boolean } = {}) {
-  if (!config.boltchain.enabled || !config.boltchain.certificates) return null;
-  const { newSalt } = await import("./certificates");
-  const publicFiles = !!opts.publicFiles;
-  const row = await db.anchor.upsert({
-    where: { targetType_targetId: { targetType, targetId } },
-    create: { targetType, targetId, salt: newSalt(), files: files as unknown as object, publicFiles },
-    update: {},
-  });
-  // a request made public before it was issued
-  if (publicFiles && !row.publicFiles && row.status === "pending") return db.anchor.update({ where: { id: row.id }, data: { publicFiles: true } });
-  return row;
-}
-
-/** The exact bytes of a public anchor's files, in order (only targets whose content is meant to be public) */
-async function publicContent(targetType: string, targetId: string): Promise<Uint8Array[]> {
-  if (targetType === "legal") {
-    const v = await db.legalVersion.findUniqueOrThrow({ where: { id: targetId }, select: { markdown: true } });
-    return [new TextEncoder().encode(v.markdown)];
-  }
-  throw new Error(`${targetType} cannot be published`);
-}
-
-export async function anchorPending(limit = 4) {
-  if (!config.boltchain.certificates) return;
-  const rows = await db.anchor.findMany({ where: { status: "pending", nextTryAt: { lte: new Date() } }, take: limit });
-  for (const a of rows) {
-    const lease = await db.anchor.updateMany({ where: { id: a.id, status: "pending", nextTryAt: a.nextTryAt }, data: { nextTryAt: new Date(Date.now() + 15 * 60_000) } });
-    if (lease.count !== 1) continue;
+/** Objects kept only on Boltchain (mirror off): read them back, check the hash and keep them in the mirror again */
+export async function bringHome(limit = 4) {
+  const rows = await db.storageObject.findMany({ where: { status: "STORED", mirrored: false, recipientKey: { not: null } }, orderBy: { updatedAt: "asc" }, take: limit });
+  let done = 0;
+  for (const o of rows) {
     try {
-      const r = await issue(a.files as unknown as FileHash[], a.salt as `0x${string}`, a.publicFiles ? await publicContent(a.targetType, a.targetId) : undefined);
-      await db.anchor.update({ where: { id: a.id }, data: { code: r.code, root: r.root, txHash: r.txHash, status: "issued", issuedAt: new Date(), error: null } });
-      await onAnchored(a.targetType, a.targetId, r.code);
-      log(`anchored ${a.targetType}/${a.targetId} → ${r.code}`);
+      const bytes = Buffer.from(await readSealed(o.dealRoot!, o.dealId!, unwrapKey(o.recipientKey!, o.key)));
+      const { createHash } = await import("node:crypto");
+      if (createHash("sha256").update(bytes).digest("hex") !== o.sha256) throw new Error("hash mismatch");
+      await mirrorPut(o.key, bytes, o.contentType);
+      await db.storageObject.update({ where: { key: o.key }, data: { mirrored: true, error: null } });
+      done++;
+      log(`brought ${o.key} back into the mirror`);
     } catch (e) {
-      await db.anchor.update({ where: { id: a.id }, data: { attempts: { increment: 1 }, nextTryAt: backoff(a.attempts + 1), error: msg(e) } });
-      log(`anchor ${a.targetType}/${a.targetId} failed: ${msg(e)}`);
+      await db.storageObject.update({ where: { key: o.key }, data: { error: `bring home: ${msg(e)}` } });
+      log(`bring home ${o.key} failed: ${msg(e)}`);
     }
   }
-}
-
-async function onAnchored(targetType: string, targetId: string, code: string) {
-  if (targetType === "tool-version") await db.toolVersion.updateMany({ where: { id: targetId }, data: { anchorCode: code } });
-  if (targetType === "share") await db.conversationShare.updateMany({ where: { id: targetId }, data: { anchorCode: code } });
-  if (targetType === "skill-version") await db.skillVersion.updateMany({ where: { id: targetId }, data: { anchorCode: code } });
-  if (targetType === "legal") await db.legalVersion.updateMany({ where: { id: targetId }, data: { anchorCode: code } });
+  return done;
 }
 
 let lastProblem: string | null = null;
@@ -280,7 +249,18 @@ let lastProblem: string | null = null;
  * timeouts and "nonce too high" errors; the problem is shown on the admin storage page.
  */
 export async function keeperTick() {
-  if (!config.boltchain.enabled) return;
+  if (!config.boltchain.enabled) {
+    // paused: keep retention dates, and read what is still kept on Boltchain alone back into the mirror
+    for (const [name, job] of [["expire", expireObjects], ["home", bringHome]] as const) {
+      if (name === "home" && (!config.boltchain.reachable || !(await db.storageObject.count({ where: { status: "STORED", mirrored: false, recipientKey: { not: null } } })))) continue;
+      try {
+        await job();
+      } catch (e) {
+        log(`${name}: ${msg(e)}`);
+      }
+    }
+    return;
+  }
   let problem: string | null;
   try {
     problem = await nodeProblem();
@@ -290,8 +270,8 @@ export async function keeperTick() {
   if (problem !== lastProblem) log(problem ? `paused: ${problem}` : "node ready again");
   if (!problem && lastProblem) await retryNow();
   lastProblem = problem;
-  const jobs = [["expire", expireObjects], ["store", storePending], ["anchor", anchorPending], ["cancel", cancelDeleted], ["renew", renewDeals], ["close", closeEnded], ["audit", auditDeals], ["balance", checkBalance]] as const;
-  const sends = new Set(["store", "anchor", "cancel", "renew", "close"]);
+  const jobs = [["expire", expireObjects], ["store", storePending], ["cancel", cancelDeleted], ["renew", renewDeals], ["close", closeEnded], ["audit", auditDeals], ["balance", checkBalance]] as const;
+  const sends = new Set(["store", "cancel", "renew", "close"]);
   for (const [name, job] of jobs) {
     if (problem && sends.has(name)) continue;
     try {
@@ -302,19 +282,19 @@ export async function keeperTick() {
   }
 }
 
-/** Objects and anchors that failed while the node was not ready: try them again now instead of after their backoff */
+/** Objects that failed while the node was not ready: try them again now instead of after their backoff */
 export async function retryNow() {
   const now = new Date();
   const a = await db.storageObject.updateMany({ where: { status: "PENDING", error: { not: null } }, data: { nextTryAt: now, attempts: 0 } });
-  const b = await db.anchor.updateMany({ where: { status: "pending", error: { not: null } }, data: { nextTryAt: now, attempts: 0 } });
-  if (a.count + b.count) log(`retrying ${a.count} objects and ${b.count} anchors now`);
-  return { objects: a.count, anchors: b.count };
+  if (a.count) log(`retrying ${a.count} objects now`);
+  return { objects: a.count };
 }
 
 /** Status for the admin page */
 export async function storageStatus() {
   const groups = await db.storageObject.groupBy({ by: ["status"], _count: { _all: true }, _sum: { size: true } });
-  const base = { enabled: config.boltchain.enabled, certificates: config.boltchain.certificates || null, explorer: config.boltchain.explorer, groups };
+  const onChainOnly = await db.storageObject.count({ where: { status: "STORED", mirrored: false } });
+  const base = { enabled: config.boltchain.enabled, reachable: config.boltchain.reachable, onChainOnly, groups };
   if (!config.boltchain.enabled) return base;
   try {
     const me = siteAccount().address;

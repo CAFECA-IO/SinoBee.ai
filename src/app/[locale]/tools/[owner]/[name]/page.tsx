@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { findTool } from "@/lib/tools/service";
 import { compareVersions } from "@/lib/skills/spec";
-import { certUrl, formatCode } from "@/lib/boltchain/certificates";
+import { formatCode } from "@/lib/boltchain/certificates";
+import { Link } from "@/i18n/navigation";
+import { certPath } from "@/lib/notary/paths";
 import type { ToolManifest } from "@/lib/tools/spec";
 import { CopyCode } from "@/components/copy-code";
 import { StatusBadge } from "@/components/status-badge";
@@ -116,7 +118,7 @@ export default async function ToolPage({ params }: { params: Promise<{ locale: s
         <div className="break-all font-mono text-xs">{v.contentHash}</div>
         {v.anchorCode ? (
           <p>
-            {t("anchored")} <a className="font-mono text-accent" href={certUrl(v.anchorCode)} target="_blank" rel="noopener">{formatCode(v.anchorCode)}</a>
+            {t("anchored")} <Link className="font-mono text-accent" href={certPath(v.anchorCode)}>{formatCode(v.anchorCode)}</Link>
           </p>
         ) : (
           <p className="text-muted">{t("anchorPending")}</p>

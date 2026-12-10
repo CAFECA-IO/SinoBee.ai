@@ -3,8 +3,8 @@ import { HttpError } from "../errors";
 import { putObject } from "../storage";
 import { compareVersions } from "../skills/spec";
 import { notify } from "../notify";
-import { requestAnchor } from "../boltchain/keeper";
-import { hashFile, certUrl } from "../boltchain/certificates";
+import { certUrl, requestAnchor } from "../notary";
+import { hashFile } from "../boltchain/certificates";
 import { canonical, scanTool, toolHash, toolManifest, type ToolManifest } from "./spec";
 import type { Tool, ToolVersion, User } from "@/generated/prisma/client";
 

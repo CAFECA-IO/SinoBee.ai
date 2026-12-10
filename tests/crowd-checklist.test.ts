@@ -84,24 +84,24 @@ test("legal texts: versioned markdown, crowdfunding terms list every item of the
   assert.match(terms.markdown, /\(\/crowd-terms\)/);
 });
 
-test("with Boltchain on, every new legal version is queued for notarization (sha-256 of the exact markdown)", async () => {
-  process.env.BOLT_RPC_URL = "http://127.0.0.1:1";
-  process.env.BOLT_WALLET_KEY = "0x" + "1".repeat(64);
-  process.env.BOLT_MASTER_KEY = "2".repeat(64);
-  process.env.BOLT_CERTIFICATES = "0x" + "3".repeat(40);
+test("every new legal version gets a notary receipt at once (sha-256 of the exact markdown, content public)", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  process.env.NOTARY_SIGNING_KEY = generateKeyPairSync("ed25519").privateKey.export({ format: "der", type: "pkcs8" }).toString("base64");
   try {
     const v = await legal.snapshotLegal("privacy", "en");
     const a = await db.anchor.findUnique({ where: { targetType_targetId: { targetType: "legal", targetId: v.id } } });
-    assert.ok(a, "anchor queued");
+    assert.ok(a, "receipt made");
     const files = a!.files as { sha256: string; size: number }[];
     assert.equal(files[0].sha256, `0x${v.sha256}`);
     assert.equal(files[0].size, Buffer.byteLength(v.markdown, "utf8"));
-    assert.equal(a!.publicFiles, true, "the markdown itself is published");
-    assert.deepEqual(await legal.legalCertificate(v.id), { code: null, pending: true, publicFiles: true });
-    await db.legalVersion.update({ where: { id: v.id }, data: { anchorCode: "ABCDEFGHJKMNPQRS" } });
-    assert.deepEqual(await legal.legalCertificate(v.id), { code: "ABCDEFGHJKMNPQRS", pending: false, publicFiles: true });
+    assert.equal(a!.publicFiles, true, "the markdown itself is public");
+    assert.equal(a!.status, "signed");
+    assert.equal((await db.legalVersion.findUniqueOrThrow({ where: { id: v.id } })).anchorCode, a!.code);
+    assert.deepEqual(await legal.legalCertificate(v.id), { code: a!.code, pending: false, anchored: false, publicFiles: true });
+    await db.anchor.update({ where: { id: a!.id }, data: { status: "anchored" } });
+    assert.equal((await legal.legalCertificate(v.id)).anchored, true);
   } finally {
-    for (const k of ["BOLT_RPC_URL", "BOLT_WALLET_KEY", "BOLT_MASTER_KEY", "BOLT_CERTIFICATES"]) delete process.env[k];
+    delete process.env.NOTARY_SIGNING_KEY;
   }
 });
 

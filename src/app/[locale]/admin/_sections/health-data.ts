@@ -82,7 +82,8 @@ export async function siteHealth() {
   if (config.llm.providers.ollama?.key || offered("ollama")) services.push({ id: "ollama", name: "Ollama", level: issueOf("unserved:ollama") ? "bad" : "ok", line: { key: "svcModels", values: { n: offered("ollama") } }, href: "/admin?tab=services&id=ollama" });
   if (config.llm.providers.locutus?.key) services.push({ id: "locutus", name: "Locutus", level: hub.error ? "bad" : waiting ? "warn" : hub.linked ? "ok" : "warn", line: { key: "svcLocutus", values: { linked: hub.linked, waiting } }, href: "/admin?tab=services&id=locutus" });
   services.push({ id: "storage", name: "", level: issueOf("check:storage") ? "bad" : "ok", line: { key: config.storage.driver === "s3" ? "svcStorageS3" : "svcStorageLocal" }, href: "/admin?tab=services&id=storage" });
-  services.push({ id: "boltchain", name: "Boltchain", level: config.boltchain.enabled ? "ok" : "off", line: { key: config.boltchain.enabled ? "svcOn" : "svcOff" }, href: "/admin?tab=services&id=boltchain" });
+  services.push({ id: "notary", name: "BorgChain", level: config.notary.anchoring ? "ok" : config.notary.enabled ? "warn" : "bad", line: { key: config.notary.anchoring ? "svcNotary" : "svcNotarySignOnly" }, href: "/admin?tab=services&id=notary" });
+  services.push({ id: "boltchain", name: "Boltchain", level: config.boltchain.enabled ? "ok" : "off", line: { key: config.boltchain.enabled ? "svcOn" : "svcBoltPaused" }, href: "/admin?tab=services&id=boltchain" });
   services.push({ id: "cafeca", name: "CAFECA", level: "ok", line: { key: "svcCafeca" }, href: "/admin?tab=services&id=cafeca" });
 
   const restart = pendingRestart().map((p) => ({ key: p.key, label: SETTING[p.key]?.label, group: SETTING[p.key]?.group }));

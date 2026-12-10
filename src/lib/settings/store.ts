@@ -1,5 +1,6 @@
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { notaryPublicKey } from "../notary/keys";
 import { privateKeyToAccount } from "viem/accounts";
 import { db } from "../db";
 import { HttpError } from "../errors";
@@ -13,7 +14,7 @@ const PREFIX = "cfg.";
 /** values earlier .env.example files shipped with; importing them would override better defaults */
 const STALE_EXAMPLE_VALUES: Record<string, string> = { LEGAL_ENTITY: "CAFECA", PAYMENT_MODE: "chain" };
 /** variables from earlier versions that nothing reads any more (TWDC payments, the old subscription, …) */
-const OBSOLETE = new Set(["TREASURY_ADDRESS", "TWDC_ADDRESS", "TWDC_DECIMALS", "MIN_TASK_BUDGET_TWDC", "MIN_TOPUP_TWDC", "USD_TWD_RATE", "SUBSCRIPTION_PRICE_TWDC", "SUBSCRIPTION_DAYS", "RUNNER_PASS_ENV", "MIN_TASK_BUDGET_TWD", "MIN_TOPUP_TWD"]);
+const OBSOLETE = new Set(["TREASURY_ADDRESS", "TWDC_ADDRESS", "TWDC_DECIMALS", "MIN_TASK_BUDGET_TWDC", "MIN_TOPUP_TWDC", "USD_TWD_RATE", "SUBSCRIPTION_PRICE_TWDC", "SUBSCRIPTION_DAYS", "RUNNER_PASS_ENV", "MIN_TASK_BUDGET_TWD", "MIN_TOPUP_TWD", "BOLT_CERTIFICATES", "BOLT_EXPLORER_URL"]);
 const g = globalThis as unknown as { __sbSettingsTimer?: NodeJS.Timeout; __sbSettingsBoot?: Map<string, string> };
 
 /** Read every stored setting into the in-memory cache (decrypting secrets). Safe to call repeatedly. */
@@ -238,7 +239,8 @@ export function settingsForAdmin(): { groups: typeof GROUPS; providers: typeof P
     const secret = d.type === "secret";
     let derived: string | undefined;
     if (d.key === "hub.signingKey") derived = hubPublicKey() ?? undefined;
-    if (d.key === "boltchain.walletKey" && /^0x[0-9a-fA-F]{64}$/.test(r.value)) derived = privateKeyToAccount(r.value as `0x${string}`).address;
+    if (d.key === "notary.signingKey") derived = notaryPublicKey() ?? undefined;
+    if ((d.key === "boltchain.walletKey" || d.key === "notary.walletKey") && /^0x[0-9a-fA-F]{64}$/.test(r.value)) derived = privateKeyToAccount(r.value as `0x${string}`).address;
     return {
       key: d.key, group: d.group, provider: d.provider, type: d.type, label: d.label, help: d.help, options: d.options, restart: d.restart, generated: !!d.generate, env: d.env, required: d.required, link: d.link,
       schemes: d.schemes, control: controlOf(d), ui: d.ui ?? {}, defaultValue: d.default, pendingRestart: pending.has(d.key),

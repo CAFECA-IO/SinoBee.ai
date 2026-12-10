@@ -46,7 +46,7 @@ export function settingsHealth(): HealthCheck[] {
     { id: "storage", ok: config.storage.driver !== "s3" || set("storage.s3Bucket"), level: "error", group: "storage", keys: ["storage.s3Bucket"] },
     { id: "legal", ok: SETTINGS.filter((d) => d.group === "legal" && d.required).every((d) => set(d.key)), level: "warn", group: "legal", keys: SETTINGS.filter((d) => d.group === "legal" && d.required).map((d) => d.key) },
     { id: "hubKey", ok: hubPublicKeys().length > 0, level: "error", group: "hub", keys: ["hub.signingKey"] },
-    { id: "boltchain", ok: config.boltchain.enabled, level: "warn", group: "boltchain", keys: ["boltchain.rpcUrl"] },
+    { id: "notary", ok: config.notary.enabled && config.notary.anchoring, level: "warn", group: "notary", keys: ["notary.signingKey", "notary.walletKey", "notary.rpcUrl"] },
     { id: "signatures", ok: config.llm.requireSignature, level: "warn", group: "llm", keys: ["llm.requireSignature"] },
   ];
   return checks;

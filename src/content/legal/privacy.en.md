@@ -30,7 +30,8 @@ Only as needed to provide the Service:
 | 應援科技股份有限公司 (Oen, [oen.tw](https://oen.tw/)) | Payer name, email, invoice details, amount, order number | Payment, e-invoice, refunds |
 | AI model vendors (e.g. Anthropic, OpenAI, Google, DeepSeek) | Prompts and content sent by tasks and subscription use | Generating AI responses, under each vendor's API terms |
 | Cloud hosting and storage (e.g. Amazon Web Services) | Site data, task containers, result files | Hosting and storage |
-| Boltchain storage nodes | Encrypted results and shared content | Distributed backup; nodes cannot read it |
+| BorgChain (CAFECA mainnet) | Hashes of notary receipts (no content or personal data) | Proves when content was notarized; the chain record is public and cannot be deleted |
+| Boltchain storage nodes (paused) | Earlier encrypted results and shared content | Earlier distributed backup that lapses when it ends; nodes cannot read it |
 | CAFECA | Notification content | Delivering notifications |
 
 We do not sell your personal data or give it to others except as above or as required by law. Some providers are outside Taiwan, so data may be processed abroad.

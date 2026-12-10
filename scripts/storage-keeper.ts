@@ -1,11 +1,11 @@
-/** One storage-keeper pass (or `--loop`): store pending objects on Boltchain, notarize, renew, cancel, close. */
+/** One storage-keeper pass (or `--loop`): store pending objects on Boltchain, renew, cancel, close; while paused, bring objects home. */
 import "dotenv/config";
 import { config } from "../src/lib/config";
 import { keeperTick, storageStatus } from "../src/lib/boltchain/keeper";
 
 async function main() {
-  if (!config.boltchain.enabled) {
-    console.error("Boltchain storage is off: set BOLT_RPC_URL, BOLT_WALLET_KEY and BOLT_MASTER_KEY");
+  if (!config.boltchain.enabled && !config.boltchain.reachable) {
+    console.error("Boltchain storage is paused and no node is configured: nothing to do");
     process.exit(1);
   }
   do {

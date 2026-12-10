@@ -492,7 +492,7 @@
       "community": "社群技能",
       "approved": "已審核",
       "pending": "待審核",
-      "boltchain": "已在 Boltchain 存證"
+      "notary": "已在 BorgChain 存證"
     },
     "evTargets": "適用：",
     "evAll": "所有技能",
@@ -524,8 +524,8 @@
     "loginToRate": "登入後即可評分。",
     "details": "詳細資訊",
     "files": "檔案",
-    "anchor": "Boltchain 存證",
-    "anchorHelp": "技能包與 SKILL.md 的雜湊已在 Boltchain 存證，點開可由第三方驗證",
+    "anchor": "BorgChain 存證",
+    "anchorHelp": "技能包與 SKILL.md 的雜湊由 SinoBee 簽章存證並寫上 BorgChain，點開可自行查驗",
     "author": "原作者",
     "source": "原始出處",
     "evSecurity": "安全性評鑑",
@@ -591,7 +591,7 @@
     "verifiedPublisher": "已驗證發布者",
     "tab": {
       "reports": "檢舉",
-      "storage": "儲存與 Boltchain",
+      "storage": "儲存與存證",
       "users": "用戶",
       "plans": "訂閱方案",
       "audit": "操作紀錄",
@@ -606,19 +606,13 @@
       "services": "服務"
     },
     "st": {
-      "enabled": "啟用",
-      "off": "未設定：到「服務 › Boltchain」填入節點網址、錢包與主金鑰",
       "wallet": "網站錢包",
       "balance": "餘額",
       "error": "錯誤",
-      "certificates": "Certificates 合約",
       "objects": "物件",
-      "anchors": "存證",
       "errors": "最近的錯誤",
-      "low": "錢包餘額偏低：新物件會先留在鏡像儲存，補足 BOLT 後才會上鏈。",
       "on": "已啟用",
       "offShort": "未啟用",
-      "offTitle": "Boltchain 儲存尚未啟用",
       "setUp": "前往設定",
       "noObjects": "還沒有任何物件。",
       "epoch": "週期（epoch）",
@@ -629,9 +623,34 @@
         "DELETED": "已刪除"
       },
       "anchor": {
-        "pending": "等待中",
-        "issued": "已存證",
-        "failed": "失敗"
+        "pending": "等待簽章",
+        "issued": "Boltchain 舊證書",
+        "failed": "失敗",
+        "signed": "已簽章",
+        "anchored": "已上鏈"
+      },
+      "nOn": "存證運作中",
+      "nSignOnly": "只簽章",
+      "nLow": "上鏈錢包的 nanite 偏低：收據照常簽發，補足後才會寫上 BorgChain。",
+      "nLate": "上鏈延遲 {h} 小時",
+      "nLateHelp": "收據仍然有效（以 SinoBee 簽章為準），只是還沒寫上 BorgChain。請確認錢包餘額與 RPC 連線。",
+      "nTitle": "存證（BorgChain）",
+      "nNetwork": "網路",
+      "nWallet": "上鏈錢包",
+      "nKey": "簽章金鑰 ID",
+      "nReceipts": "收據",
+      "nBatches": "批次",
+      "nLast": "最近上鏈",
+      "nHelp": "每張收據在產生當下就以 SinoBee 金鑰簽章；新收據每批（預設每小時）把 Merkle root 寫進一筆 BorgChain 交易。Boltchain 時期的證書保留原代碼，重新簽章後一併上鏈。",
+      "bTitle": "Boltchain 鏈上儲存",
+      "bPaused": "已暫停",
+      "bOnHelp": "新物件會付費存到 Boltchain 測試網，並保留鏡像副本。",
+      "bHome": "已暫停。還有 {n} 個物件只存在 Boltchain 上，正在搬回鏡像儲存。",
+      "bPausedHelp": "已暫停：CAFECA 已離開 Boltchain 測試網，成果只存在 S3／本機鏡像。可在「服務 › Boltchain」重新開啟。",
+      "batch": {
+        "pending": "待送出",
+        "sent": "已送出",
+        "anchored": "已上鏈"
       }
     },
     "takedown": "下架",
@@ -807,7 +826,8 @@
         "boltchain": "Boltchain",
         "hub": "Skill Hub 簽章",
         "runner": "任務執行",
-        "crowd": "眾籌任務"
+        "crowd": "眾籌任務",
+        "notary": "存證（BorgChain）"
       },
       "sections": "設定分類",
       "search": "搜尋設定名稱、代碼或環境變數…",
@@ -832,10 +852,11 @@
         "pricing": "眾籌任務的虛擬機與儲存計價（模型價格在「模型與定價」）。",
         "retention": "成果與容器保存期限、訂閱寬限期。",
         "storage": "成果檔案的鏡像儲存位置。",
-        "boltchain": "分散式儲存與存證。",
+        "boltchain": "分散式儲存（預設暫停）。",
         "hub": "技能審核通過後的簽章金鑰。",
         "runner": "任務容器的資源與映像檔。",
-        "crowd": "每份金額、提案費、眾籌期與服務費、參考檔案。"
+        "crowd": "每份金額、提案費、眾籌期與服務費、參考檔案。",
+        "notary": "存證收據的簽章金鑰與寫上 BorgChain 的錢包。"
       },
       "custom": "已自訂",
       "rotating": "產生中…",
@@ -1027,10 +1048,6 @@
           "title": "技能簽章金鑰",
           "fix": "重新啟動網站會自動產生。"
         },
-        "boltchain": {
-          "title": "Boltchain 節點",
-          "fix": "設定節點 RPC，或以 npm run swarm 啟動本機節點。"
-        },
         "signatures": {
           "title": "要求裝置簽章",
           "fix": "用戶都更新 SinoBee 後開啟，模型轉接只接受簽章請求。"
@@ -1042,6 +1059,10 @@
         "storage": {
           "title": "S3 儲存沒有填 bucket",
           "fix": "儲存方式是 S3 卻沒有 bucket，上傳與讀取成果都會失敗。"
+        },
+        "notary": {
+          "title": "BorgChain 存證",
+          "fix": "確認存證金鑰與上鏈錢包已產生，並轉入少量 nanite 支付手續費。"
         }
       },
       "healthLink": "站台健康：{bad} 項故障、{warn} 項注意 → 查看並修正",
@@ -1642,8 +1663,10 @@
         "svcStorageS3": "S3 相容儲存",
         "svcStorageLocal": "本機磁碟",
         "svcOn": "已啟用",
-        "svcOff": "未啟用：成果只存在鏡像儲存",
-        "svcCafeca": "登入服務"
+        "svcCafeca": "登入服務",
+        "svcNotary": "存證收據定期寫上 BorgChain",
+        "svcNotarySignOnly": "只簽章：尚未設定上鏈錢包",
+        "svcBoltPaused": "已暫停：成果存在 S3／本機"
       }
     },
     "svc": {
@@ -1925,7 +1948,7 @@
     "toolPublic": "公開",
     "toolPrivate": "私人",
     "vault": "加密保險箱",
-    "vaultHelp": "私人工具的連線設定與密碼在你的電腦上用保險箱密語加密後才上傳，伺服器只保存密文（存放於 Boltchain），無法解開。",
+    "vaultHelp": "私人工具的連線設定與密碼在你的電腦上用保險箱密語加密後才上傳，伺服器只保存密文，無法解開。",
     "vaultReady": "已啟用",
     "vaultNone": "尚未建立。在 SinoBee 登錄私人工具並勾選「加密同步連線資料」時建立。",
     "noPacks": "保險箱是空的。",
@@ -2017,13 +2040,13 @@
     "tables": "資料表（{n}）",
     "queries": "常用查詢",
     "integrity": "內容完整性",
-    "anchored": "TOOL.json 雜湊已在 Boltchain 存證，代碼",
-    "anchorPending": "Boltchain 存證處理中。",
+    "anchored": "TOOL.json 雜湊已存證（BorgChain），代碼",
+    "anchorPending": "存證處理中。",
     "manage": "管理",
     "makePublic": "申請公開",
     "makePrivate": "改為私人",
     "delete": "刪除工具",
-    "confirmDelete": "刪除這個工具和所有版本？已在 Boltchain 的副本會被銷毀金鑰並取消保存。",
+    "confirmDelete": "刪除這個工具和所有版本？所有副本會一併刪除，加密金鑰會被銷毀。",
     "publicHelp": "公開前會經過審核；公開工具不能引用私人保險箱。",
     "privateHelp": "改為私人後，其他人將看不到這個工具。",
     "ratings": "{n} 則評分",
@@ -2068,8 +2091,8 @@
     "tools": "使用了 {n} 個工具",
     "files": "附件",
     "integrity": "內容完整性",
-    "anchored": "內容雜湊已在 Boltchain 存證，代碼",
-    "anchorPending": "Boltchain 存證處理中。",
+    "anchored": "內容雜湊已存證（BorgChain），代碼",
+    "anchorPending": "存證處理中。",
     "footer": "由 SinoBee 分享 · sinobee.ai",
     "manage": "分享設定",
     "accounts": "可以檢視的 CAFECA 帳號（每行一個，0x 地址或 @代稱）",
@@ -2077,7 +2100,7 @@
     "save": "儲存",
     "saved": "已儲存",
     "revoke": "撤回分享",
-    "confirmRevoke": "撤回後連結立即失效，內容金鑰會被銷毀、Boltchain 上的副本無法再解開。確定？",
+    "confirmRevoke": "撤回後連結立即失效，內容與它的加密金鑰會被銷毀。確定？",
     "report": "檢舉這個分享",
     "reportReason": "請說明原因",
     "send": "送出",
@@ -2207,14 +2230,13 @@
       "title": "眾籌服務條款"
     },
     "notary": {
-      "title": "Boltchain 存證",
+      "title": "存證（BorgChain）",
       "version": "第 {v} 版 · SHA-256 {sha}",
       "pending": "存證處理中",
-      "off": "尚未啟用 Boltchain 存證",
+      "off": "尚未設定存證金鑰",
       "markdown": "下載 Markdown 原文",
-      "verify": "下載的原文雜湊值應與證書記錄的 SHA-256 相同。",
-      "public": "條款 Markdown 原文已公開保存在 Boltchain 上，可在證書頁下載，並由瀏覽器逐區塊核對雜湊值。",
-      "publicPending": "存證完成後，條款 Markdown 原文會公開保存在 Boltchain 上，可在證書頁下載。"
+      "verify": "下載的原文雜湊值應與存證收據記錄的 SHA-256 相同。",
+      "public": "條款 Markdown 原文可在本頁下載；存證收據記錄它的雜湊值並寫上 BorgChain，可在收據頁拖入原文核對。"
     }
   },
   "crowd": {
@@ -2623,7 +2645,7 @@
     "confirmDiscard": "放棄草稿並回到目前公開版本？",
     "note": "版本說明（會公開於眾籌服務條款）",
     "publish": "發布新版本",
-    "confirmPublish": "發布後立即公開於眾籌服務條款、在 Boltchain 存證，並套用於之後送出的提案。確定？",
+    "confirmPublish": "發布後立即公開於眾籌服務條款、在 BorgChain 存證，並套用於之後送出的提案。確定？",
     "published": "已發布第 {v} 版",
     "saveFirst": "請先儲存草稿再發布。",
     "needMin": "至少需要 {min} 題（目前 {n} 題）",
@@ -3042,5 +3064,72 @@
     "retry": "重新整理",
     "errTitle": "頁面發生錯誤",
     "errBody": "這個頁面暫時無法顯示，請稍後再試。"
+  },
+  "verify": {
+    "title": "存證查驗",
+    "lead": "輸入 SinoBee 存證代碼，查看收據內容、簽章與它在 BorgChain 上的紀錄，並可拖入檔案在瀏覽器裡核對。",
+    "codeLabel": "存證代碼",
+    "lookUp": "查驗",
+    "badCode": "代碼格式不對：應為 16 個字元，例如 ABCD-EFGH-JKMN-PQRS。",
+    "howTitle": "存證怎麼運作",
+    "how1": "內容產生時，SinoBee 只記錄檔案的雜湊值（不含檔名與內容），並立刻以 ed25519 金鑰簽章成一張收據。",
+    "how2": "每小時把新收據組成 Merkle tree，root 寫進一筆 BorgChain（CAFECA 主網）交易，證明收據在那個時間之後未被改動。",
+    "how3": "任何人都能用公開金鑰驗簽章、用 Merkle 證明對照鏈上交易，不必信任 SinoBee 伺服器。",
+    "keysAt": "公開金鑰與格式說明：",
+    "state": {
+      "anchored": "✓ 簽章有效，已寫上 BorgChain（批次 #{seq}）",
+      "waiting": "✓ 簽章有效，等待下一批寫上 BorgChain",
+      "late": "✓ 簽章有效，上鏈延遲 {h} 小時",
+      "bad": "✗ 簽章無法驗證"
+    },
+    "stateHelp": {
+      "anchored": "收據由 SinoBee 簽章，所屬批次的 Merkle root 已在 BorgChain 交易中，可對照下方的區塊鏈紀錄。",
+      "waiting": "收據從簽章當下就有效；新收據約每小時寫上 BorgChain 一次。",
+      "late": "收據仍然有效，存證時間以 SinoBee 簽章為準；BorgChain 恢復後會依序補上。",
+      "bad": "這張收據的簽章與公布的公開金鑰不符，請勿採信，並與 SinoBee 聯絡。"
+    },
+    "receipt": "收據",
+    "kind": "內容類型",
+    "type": {
+      "skill-version": "Skill Hub 技能版本",
+      "tool-version": "工具版本",
+      "share": "分享的對話",
+      "legal": "條款與政策"
+    },
+    "signedAt": "簽章時間",
+    "issuer": "簽發者",
+    "signature": "簽章",
+    "sigOk": "有效",
+    "sigBad": "無效",
+    "legacy": "原始存證",
+    "legacyText": "Boltchain 測試網（chain {chain}）",
+    "content": "原文",
+    "contentLink": "下載公開原文",
+    "files": "檔案雜湊（{n}）",
+    "filesHelp": "收據只記錄雜湊值與大小，不含檔名與內容。",
+    "dropTitle": "拖入檔案核對",
+    "dropHelp": "只在你的瀏覽器裡計算 SHA-256，不會上傳。",
+    "checking": "計算中…",
+    "matchFile": "✓ 符合第 {n} 個檔案",
+    "noMatch": "✗ 不在這張收據裡",
+    "chain": "BorgChain 紀錄",
+    "batch": "批次",
+    "batchCount": "{n} 張收據",
+    "batchRoot": "Merkle root",
+    "tx": "交易",
+    "txWaiting": "等待送出",
+    "block": "區塊",
+    "network": "網路",
+    "from": "上鏈錢包",
+    "noBatch": "尚未排入批次：下一批會在一小時內寫上 BorgChain。",
+    "tech": "技術細節",
+    "techHelp": "收據是排序鍵的 canonical JSON（UTF-8），簽章為 ed25519（base64url）。Merkle 葉節點 = keccak256(abi.encode(0x00, keccak256(收據)))，交易 data = SBN1 ‖ 批次 ‖ root ‖ 數量。",
+    "receiptText": "收據原文",
+    "sigValue": "簽章值",
+    "publicKey": "公開金鑰",
+    "leaf": "葉節點",
+    "proof": "Merkle 證明",
+    "copy": "複製",
+    "copied": "已複製"
   }
 }

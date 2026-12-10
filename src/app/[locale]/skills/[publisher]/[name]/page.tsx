@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { certUrl, formatCode } from "@/lib/boltchain/certificates";
+import { formatCode } from "@/lib/boltchain/certificates";
+import { certPath } from "@/lib/notary/paths";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/auth";
@@ -15,7 +16,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { LocalDate } from "@/components/date";
 import { ReportRow } from "@/components/report-row";
 import { modelLabels } from "@/lib/models";
-import { BoltchainBadge } from "@/components/boltchain-badge";
+import { NotaryBadge } from "@/components/notary-badge";
 import { SkillMarks, skillMarks } from "@/components/skill-tag";
 import { skillTag } from "@/lib/skills/official";
 import { LIST_SELECT, PUBLIC, board, comparable, toBoardRow } from "@/lib/bench-evals";
@@ -102,7 +103,7 @@ export default async function SkillPage({ params, searchParams }: P) {
               <h1 className="font-mono text-3xl font-bold">{skill.name}</h1>
               <SkillMarks marks={skillMarks(tag, { ...ver, anchorCode: null }, (k) => tSkills(`mark.${k}`))} size="md" />
               {!["APPROVED", "PENDING_REVIEW"].includes(ver.status) && <StatusBadge status={ver.status} />}
-              {ver.anchorCode && <BoltchainBadge code={ver.anchorCode} title={t("anchorHelp")} />}
+              {ver.anchorCode && <NotaryBadge code={ver.anchorCode} title={t("anchorHelp")} />}
             </div>
             <p className="mt-3 text-lg text-muted">{skill.description}</p>
             <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted">
@@ -222,7 +223,7 @@ export default async function SkillPage({ params, searchParams }: P) {
                       <td className="p-3 text-muted"><LocalDate value={v.publishedAt} withTime={false} /></td>
                       <td className="max-w-[180px] truncate p-3 font-mono text-xs text-muted" title={v.contentHash}>{v.contentHash}</td>
                       <td className="p-3 text-xs">{v.signature ? <span className="text-ok">ed25519 ✓</span> : <span className="text-muted">—</span>}</td>
-                      <td className="p-3 font-mono text-xs">{v.anchorCode ? <a className="text-accent" href={certUrl(v.anchorCode)} target="_blank" rel="noopener" title={t("anchorHelp")}>{formatCode(v.anchorCode)}</a> : <span className="text-muted">—</span>}</td>
+                      <td className="p-3 font-mono text-xs">{v.anchorCode ? <Link className="text-accent" href={certPath(v.anchorCode)} title={t("anchorHelp")}>{formatCode(v.anchorCode)}</Link> : <span className="text-muted">—</span>}</td>
                     </tr>
                   ))}
                 </tbody>

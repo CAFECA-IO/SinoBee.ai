@@ -492,7 +492,7 @@
       "community": "Community skill",
       "approved": "Reviewed",
       "pending": "Awaiting review",
-      "boltchain": "Notarized on Boltchain"
+      "notary": "Notarized on BorgChain"
     },
     "evTargets": "For: ",
     "evAll": "any skill",
@@ -524,8 +524,8 @@
     "loginToRate": "Sign in to rate.",
     "details": "Details",
     "files": "Files",
-    "anchor": "Boltchain certificate",
-    "anchorHelp": "The bundle and SKILL.md hashes are notarized on Boltchain; open to verify independently",
+    "anchor": "BorgChain notarized",
+    "anchorHelp": "The hashes of the bundle and SKILL.md are signed by SinoBee and anchored on BorgChain; open it to check them yourself",
     "author": "Author",
     "source": "Source",
     "evSecurity": "Security checks",
@@ -591,7 +591,7 @@
     "verifiedPublisher": "Verified publisher",
     "tab": {
       "reports": "Reports",
-      "storage": "Storage & Boltchain",
+      "storage": "Storage & notary",
       "users": "Users",
       "plans": "Plans",
       "audit": "Audit log",
@@ -606,19 +606,13 @@
       "services": "Services"
     },
     "st": {
-      "enabled": "Enabled",
-      "off": "not set up: open Services › Boltchain and fill in the node URL, wallet and master key",
       "wallet": "Site wallet",
       "balance": "Balance",
       "error": "Error",
-      "certificates": "Certificates contract",
       "objects": "Objects",
-      "anchors": "Anchors",
       "errors": "Recent errors",
-      "low": "The wallet is running low: new objects stay in the mirror until BOLT is topped up.",
       "on": "On",
       "offShort": "Off",
-      "offTitle": "Boltchain storage is off",
       "setUp": "Set up",
       "noObjects": "No objects yet.",
       "epoch": "Epoch",
@@ -629,9 +623,34 @@
         "DELETED": "Deleted"
       },
       "anchor": {
-        "pending": "Pending",
-        "issued": "Anchored",
-        "failed": "Failed"
+        "pending": "waiting to sign",
+        "issued": "Boltchain-era",
+        "failed": "Failed",
+        "signed": "signed",
+        "anchored": "anchored"
+      },
+      "nOn": "Notary running",
+      "nSignOnly": "Signing only",
+      "nLow": "The anchoring wallet is low on nanite: receipts are still signed; anchoring resumes once it is topped up.",
+      "nLate": "Anchoring {h} h behind",
+      "nLateHelp": "Receipts stay valid (SinoBee's signature is what counts); they are just not on BorgChain yet. Check the wallet balance and the RPC.",
+      "nTitle": "Notary (BorgChain)",
+      "nNetwork": "Network",
+      "nWallet": "Anchoring wallet",
+      "nKey": "Signing key ID",
+      "nReceipts": "Receipts",
+      "nBatches": "Batches",
+      "nLast": "Last anchored",
+      "nHelp": "Each receipt is signed with SinoBee's key the moment it is made; every batch (hourly by default) writes the new receipts' Merkle root in one BorgChain transaction. Boltchain-era certificates keep their codes and are re-signed and anchored too.",
+      "bTitle": "Boltchain storage",
+      "bPaused": "Paused",
+      "bOnHelp": "New objects are stored (paid) on the Boltchain testnet, with a mirror copy.",
+      "bHome": "Paused. {n} object(s) kept only on Boltchain are being copied back to the mirror.",
+      "bPausedHelp": "Paused: CAFECA left the Boltchain testnet, so results stay in S3 / the local mirror. It can be turned back on in Services › Boltchain.",
+      "batch": {
+        "pending": "to send",
+        "sent": "sent",
+        "anchored": "anchored"
       }
     },
     "takedown": "Take down",
@@ -807,7 +826,8 @@
         "boltchain": "Boltchain",
         "hub": "Skill Hub signing",
         "runner": "Task runner",
-        "crowd": "Crowdfunding"
+        "crowd": "Crowdfunding",
+        "notary": "Notary (BorgChain)"
       },
       "sections": "Sections",
       "search": "Search by name, key or environment variable…",
@@ -832,10 +852,11 @@
         "pricing": "VM and storage pricing for tasks (model prices are under Model prices).",
         "retention": "How long results and containers are kept; subscription grace.",
         "storage": "Where result files are mirrored.",
-        "boltchain": "Distributed storage and notarization.",
+        "boltchain": "Distributed storage (paused by default).",
         "hub": "Key that signs approved skills.",
         "runner": "Resources and image of task containers.",
-        "crowd": "Share price, proposal fee, durations and fees, reference files."
+        "crowd": "Share price, proposal fee, durations and fees, reference files.",
+        "notary": "The receipt signing key and the wallet that anchors on BorgChain."
       },
       "custom": "customised",
       "rotating": "Generating…",
@@ -1027,10 +1048,6 @@
           "title": "Skill signing key",
           "fix": "Generated automatically when the site restarts."
         },
-        "boltchain": {
-          "title": "Boltchain node",
-          "fix": "Set a node RPC, or start a local node with npm run swarm."
-        },
         "signatures": {
           "title": "Require device signatures",
           "fix": "Turn on once users have updated SinoBee; the relay then takes signed requests only."
@@ -1042,6 +1059,10 @@
         "storage": {
           "title": "S3 storage has no bucket",
           "fix": "Storage is S3 but no bucket is set; uploading and reading results fail."
+        },
+        "notary": {
+          "title": "BorgChain notary",
+          "fix": "Make sure the notary key and anchoring wallet exist, and send the wallet a little nanite for gas."
         }
       },
       "healthLink": "Site health: {bad} failing, {warn} need attention → see and fix",
@@ -1642,8 +1663,10 @@
         "svcStorageS3": "S3-compatible",
         "svcStorageLocal": "Local disk",
         "svcOn": "On",
-        "svcOff": "Off: results only in the mirror",
-        "svcCafeca": "Sign-in"
+        "svcCafeca": "Sign-in",
+        "svcNotary": "Receipts are anchored on BorgChain",
+        "svcNotarySignOnly": "Signing only: no anchoring wallet",
+        "svcBoltPaused": "Paused: results stay in S3 / local storage"
       }
     },
     "svc": {
@@ -1925,7 +1948,7 @@
     "toolPublic": "Public",
     "toolPrivate": "Private",
     "vault": "Encrypted vault",
-    "vaultHelp": "Private tools' connection settings and passwords are encrypted on your machine with your vault passphrase before upload; the server keeps only ciphertext (on Boltchain) and cannot open it.",
+    "vaultHelp": "Private tools' connection settings and passwords are encrypted on your machine with your vault passphrase before upload; the server keeps only ciphertext and cannot open it.",
     "vaultReady": "Enabled",
     "vaultNone": "Not set up. It is created when you register a private tool in SinoBee with “Sync connection details (encrypted)”.",
     "noPacks": "The vault is empty.",
@@ -2017,13 +2040,13 @@
     "tables": "Tables ({n})",
     "queries": "Saved queries",
     "integrity": "Integrity",
-    "anchored": "The TOOL.json hash is notarized on Boltchain, certificate",
-    "anchorPending": "Boltchain notarization in progress.",
+    "anchored": "TOOL.json hash notarized (BorgChain), code",
+    "anchorPending": "Notarization pending.",
     "manage": "Manage",
     "makePublic": "Request public listing",
     "makePrivate": "Make private",
     "delete": "Delete tool",
-    "confirmDelete": "Delete this tool and all its versions? Copies on Boltchain have their keys destroyed and storage cancelled.",
+    "confirmDelete": "Delete this tool and all its versions? Every copy is deleted and its encryption key destroyed.",
     "publicHelp": "Public tools are reviewed first and cannot reference a private vault.",
     "privateHelp": "Once private, other people can no longer see this tool.",
     "ratings": "{n} ratings",
@@ -2068,8 +2091,8 @@
     "tools": "used {n} tools",
     "files": "Files",
     "integrity": "Integrity",
-    "anchored": "Content hashes are notarized on Boltchain, certificate",
-    "anchorPending": "Boltchain notarization in progress.",
+    "anchored": "Content hash notarized (BorgChain), code",
+    "anchorPending": "Notarization pending.",
     "footer": "Shared from SinoBee · sinobee.ai",
     "manage": "Share settings",
     "accounts": "CAFECA accounts that may view (one per line, 0x address or @handle)",
@@ -2077,7 +2100,7 @@
     "save": "Save",
     "saved": "Saved",
     "revoke": "Revoke share",
-    "confirmRevoke": "The link stops working at once; the content key is destroyed and copies on Boltchain can no longer be opened. Continue?",
+    "confirmRevoke": "The link stops working at once; the content and its encryption key are destroyed. Continue?",
     "report": "Report this share",
     "reportReason": "Tell us why",
     "send": "Send",
@@ -2207,14 +2230,13 @@
       "title": "Crowdfunding Terms"
     },
     "notary": {
-      "title": "Notarized on Boltchain",
+      "title": "Notarized (BorgChain)",
       "version": "Version {v} · SHA-256 {sha}",
       "pending": "Notarization pending",
-      "off": "Boltchain notarization is not enabled",
+      "off": "Notary key not set",
       "markdown": "Download the markdown",
-      "verify": "The SHA-256 of the downloaded text matches the certificate.",
-      "public": "The markdown text of these terms is kept publicly on Boltchain: download it from the certificate page, where your browser checks every block against the hashes.",
-      "publicPending": "Once notarized, the markdown text of these terms is kept publicly on Boltchain and can be downloaded from the certificate page."
+      "verify": "The downloaded text's hash should equal the SHA-256 in the receipt.",
+      "public": "The terms' markdown can be downloaded from this page; the receipt records its hash and is anchored on BorgChain — drop the file on the receipt page to check it."
     }
   },
   "crowd": {
@@ -2623,7 +2645,7 @@
     "confirmDiscard": "Discard the draft and go back to the public version?",
     "note": "Version note (public in the Crowdfunding Terms)",
     "publish": "Publish new version",
-    "confirmPublish": "Once published it is public in the Crowdfunding Terms, notarized on Boltchain and applies to proposals submitted afterwards. Publish?",
+    "confirmPublish": "Once published it is public in the Crowdfunding Terms, notarized on BorgChain and applies to proposals submitted afterwards. Publish?",
     "published": "Version {v} published",
     "saveFirst": "Save the draft before publishing.",
     "needMin": "At least {min} items are required (now {n})",
@@ -3042,5 +3064,72 @@
     "retry": "Reload",
     "errTitle": "Something went wrong",
     "errBody": "This page can't be shown right now. Please try again shortly."
+  },
+  "verify": {
+    "title": "Verify a receipt",
+    "lead": "Enter a SinoBee notary code to see the receipt, its signature and its record on BorgChain, and drop files to check them in your browser.",
+    "codeLabel": "Notary code",
+    "lookUp": "Verify",
+    "badCode": "That is not a code: it has 16 characters, like ABCD-EFGH-JKMN-PQRS.",
+    "howTitle": "How notarization works",
+    "how1": "When content is made, SinoBee records only the files' hashes (no names or content) and signs them at once as a receipt with its ed25519 key.",
+    "how2": "Every hour the new receipts form a Merkle tree whose root is written in one BorgChain (CAFECA's mainnet) transaction, proving the receipts were not changed after that time.",
+    "how3": "Anyone can check the signature with the public key and match the Merkle proof against the chain, without trusting SinoBee's server.",
+    "keysAt": "Public keys and formats:",
+    "state": {
+      "anchored": "✓ Signature valid, anchored on BorgChain (batch #{seq})",
+      "waiting": "✓ Signature valid, waiting for the next BorgChain batch",
+      "late": "✓ Signature valid, anchoring {h} h behind",
+      "bad": "✗ The signature does not verify"
+    },
+    "stateHelp": {
+      "anchored": "SinoBee signed the receipt, and its batch's Merkle root is in a BorgChain transaction — see the chain record below.",
+      "waiting": "A receipt is valid from the moment it is signed; new receipts are anchored on BorgChain about once an hour.",
+      "late": "The receipt stays valid and its time is the signing time; anchoring catches up once BorgChain is reachable.",
+      "bad": "This receipt's signature does not match the published keys. Do not rely on it, and contact SinoBee."
+    },
+    "receipt": "Receipt",
+    "kind": "Content",
+    "type": {
+      "skill-version": "Skill Hub skill version",
+      "tool-version": "Tool version",
+      "share": "Shared conversation",
+      "legal": "Terms and policies"
+    },
+    "signedAt": "Signed at",
+    "issuer": "Issuer",
+    "signature": "Signature",
+    "sigOk": "valid",
+    "sigBad": "invalid",
+    "legacy": "First notarized",
+    "legacyText": "Boltchain testnet (chain {chain})",
+    "content": "Content",
+    "contentLink": "Download the public text",
+    "files": "File hashes ({n})",
+    "filesHelp": "The receipt holds hashes and sizes only — no names or content.",
+    "dropTitle": "Drop files to check",
+    "dropHelp": "SHA-256 is computed in your browser; nothing is uploaded.",
+    "checking": "Checking…",
+    "matchFile": "✓ Matches file {n}",
+    "noMatch": "✗ Not in this receipt",
+    "chain": "BorgChain record",
+    "batch": "Batch",
+    "batchCount": "{n} receipts",
+    "batchRoot": "Merkle root",
+    "tx": "Transaction",
+    "txWaiting": "Waiting to be sent",
+    "block": "Block",
+    "network": "Network",
+    "from": "Anchoring wallet",
+    "noBatch": "Not in a batch yet: the next one is anchored within the hour.",
+    "tech": "Technical details",
+    "techHelp": "The receipt is canonical JSON with sorted keys (UTF-8), signed with ed25519 (base64url). Leaf = keccak256(abi.encode(0x00, keccak256(receipt))); transaction data = SBN1 ‖ batch ‖ root ‖ count.",
+    "receiptText": "Receipt bytes",
+    "sigValue": "Signature",
+    "publicKey": "Public key",
+    "leaf": "Leaf",
+    "proof": "Merkle proof",
+    "copy": "Copy",
+    "copied": "Copied"
   }
 }

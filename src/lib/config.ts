@@ -218,12 +218,57 @@ export const config = {
   },
 
   /**
-   * Boltchain storage (SwarmStorage deals) and notarization (Certificates). Every stored object is
-   * sealed with bolt-vault and kept by storage providers; the site wallet pays in BOLT.
-   * Enabled when a node RPC is set (the wallet and master keys are generated automatically).
+   * Notary: every receipt is signed with the site's ed25519 key at once, and each batch's Merkle root is written to
+   * BorgChain (CAFECA's mainnet) by the anchoring wallet, which pays gas in nanite. The signature alone makes a receipt
+   * valid; the chain is an extra, replaceable witness (a slow chain only delays anchoring).
+   */
+  notary: {
+    get signingKey() {
+      return sv("notary.signingKey");
+    },
+    get previousKeys() {
+      return svList("notary.previousKeys");
+    },
+    get walletKey() {
+      return sv("notary.walletKey");
+    },
+    get rpcUrl() {
+      return sv("notary.rpcUrl");
+    },
+    get chainId() {
+      return svNum("notary.chainId");
+    },
+    get explorer() {
+      return sv("notary.explorer").replace(/\/$/, "");
+    },
+    get batchMinutes() {
+      return Math.max(5, svNum("notary.batchMinutes") || 60);
+    },
+    get lowBalanceWei() {
+      return sv("notary.lowBalanceWei") || "0";
+    },
+    /** receipts can be signed */
+    get enabled() {
+      return !!sv("notary.signingKey");
+    },
+    /** batches can be written to the chain */
+    get anchoring() {
+      return /^0x[0-9a-fA-F]{64}$/.test(sv("notary.walletKey")) && !!sv("notary.rpcUrl");
+    },
+  },
+
+  /**
+   * Boltchain storage (SwarmStorage deals). Every stored object is sealed with bolt-vault and kept by storage
+   * providers; the site wallet pays in BOLT. Paused by default (boltchain.storage): CAFECA left the Boltchain testnet.
+   * While paused, a configured node is still used to read older objects back and copy them into the mirror.
    */
   boltchain: {
+    /** new objects are stored on Boltchain */
     get enabled() {
+      return svBool("boltchain.storage") && this.reachable;
+    },
+    /** a node and keys are configured: objects already on Boltchain can be read */
+    get reachable() {
       return !!(sv("boltchain.rpcUrl") && sv("boltchain.walletKey") && sv("boltchain.masterKey"));
     },
     /** JSON-RPC of the site's own node, started with --rpc-storage (it serves bolt_hostBlocks / bolt_getBlocks) */
@@ -240,13 +285,6 @@ export const config = {
     /** 32-byte key (hex or base64) that encrypts each object's vault key; destroying an object key crypto-shreds it */
     get masterKey() {
       return sv("boltchain.masterKey");
-    },
-    /** Certificates contract (ADR 0016); empty → content hashes are not notarized */
-    get certificates() {
-      return sv("boltchain.certificates").toLowerCase();
-    },
-    get explorer() {
-      return sv("boltchain.explorer").replace(/\/$/, "");
     },
     get replicas() {
       return svNum("boltchain.replicas");

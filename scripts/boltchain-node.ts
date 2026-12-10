@@ -17,17 +17,14 @@ export const CONTAINER = process.env.BOLT_NODE_CONTAINER || "sinobee-boltchain";
 const VOLUME = `${CONTAINER}-data`;
 /** bump when the `docker run` options change: an older container is recreated (the chain data volume stays) */
 const RUN_CONFIG = "2";
-/** public testnet: JSON-RPC (for the snapshot checkpoint) and the Certificates contract (ADR 0016) */
+/** public testnet JSON-RPC (for the snapshot checkpoint) */
 const TESTNET_RPC = process.env.BOLT_TESTNET_RPC || "http://211.22.118.149:8545";
-const TESTNET_CERTIFICATES = "0xbd9a05789d74d1ccf616ac44f9fda3a11e812173";
 const EPOCH_SLOTS = 600;
 
 type Log = (line: string) => void;
 
 // ---------------- settings ----------------
 
-/** public testnet Certificates contract, used when the site has none configured */
-export const DEFAULT_CERTIFICATES = TESTNET_CERTIFICATES;
 
 export const isLocalRpc = (url: string) => {
   try {

@@ -1072,28 +1072,63 @@ model StorageObject {
 }
 
 /// Content hashes notarized with the Boltchain Certificates contract (third-party verifiable)
+/// A notary receipt (src/lib/notary): content hashes signed by SinoBee at once and later anchored on BorgChain in a batch
 model Anchor {
   id          String    @id @default(cuid())
-  /// what was anchored: tool-version | share | skill-version | artifact
+  /// what was anchored: tool-version | share | skill-version | legal
   targetType  String
   targetId    String
-  /// 16-char Crockford base32 certificate code (null until issued)
+  /// 16-char Crockford base32 code (null until signed)
   code        String?   @unique
   salt        String
-  /// [{name, sha256, keccak, size}]
+  /// [{keccak256, sha256, size}]
   files       Json
-  /// public certificate: the files themselves are kept on Boltchain (content read from the target when issuing)
+  /// the content itself is public (legal documents): the verify page links to it
   publicFiles Boolean   @default(false)
+  /// Merkle root of the files
   root        String?
+  /// Boltchain-era certificate transaction (chain 8018), kept as history in the receipt
   txHash      String?
+  /// pending (waiting to be signed) | signed | anchored; legacy rows: issued (on Boltchain, re-signed by the notary)
   status      String    @default("pending")
   error       String?
   attempts    Int       @default(0)
   nextTryAt   DateTime  @default(now())
   createdAt   DateTime  @default(now())
+  /// Boltchain-era issue time
   issuedAt    DateTime?
+  /// canonical JSON of the receipt, exactly the signed bytes
+  receipt     String?
+  /// ed25519 signature over `receipt`, base64url
+  signature   String?
+  keyId       String?
+  signedAt    DateTime?
+  batchSeq    Int?
+  leafIndex   Int?
 
   @@unique([targetType, targetId])
+  @@index([status, nextTryAt])
+  @@index([batchSeq])
+}
+
+/// One hourly batch of receipts: its Merkle root is written to BorgChain in a single transaction
+model NotaryBatch {
+  id          String    @id @default(cuid())
+  seq         Int       @unique
+  root        String
+  count       Int
+  chainId     Int
+  /// pending (not sent) | sent | anchored
+  status      String    @default("pending")
+  txHash      String?
+  blockNumber BigInt?
+  error       String?
+  attempts    Int       @default(0)
+  nextTryAt   DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  sentAt      DateTime?
+  anchoredAt  DateTime?
+
   @@index([status, nextTryAt])
 }
 

@@ -2,7 +2,7 @@ import { securityStatus, staticCheck, type SecurityReport } from "@/lib/bench-su
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/errors";
 import { putObject } from "@/lib/storage";
-import { requestAnchor } from "@/lib/boltchain/keeper";
+import { requestAnchor } from "@/lib/notary";
 import { hashFile } from "@/lib/boltchain/certificates";
 import { config } from "@/lib/config";
 import { notify } from "@/lib/notify";

@@ -1,14 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
-import { decodeEventLog, encodeAbiParameters, keccak256, toHex, type Hex } from "viem";
-import { config } from "../config";
-import { cidToBytes, rawCid, type Block } from "./cid";
-import { buildDealIndex } from "./deal-index";
-import { certificatesAbi, sendContract, walletClient } from "./chain";
-import { hostBlocks, quote } from "./swarm";
+import { createHash } from "node:crypto";
+import { encodeAbiParameters, keccak256, type Hex } from "viem";
+import { rawCid, type Block } from "./cid";
 
 /**
- * Evidence certificates (Boltchain ADR 0016): content hashes notarized on chain under a short code
- * anyone can check at <explorer>/cert/<code>. Only hashes and sizes are recorded (never names).
+ * Content hashes and certificate codes (Boltchain ADR 0015/0016). The Boltchain Certificates contract is no longer
+ * used: receipts are signed by SinoBee and anchored on BorgChain (src/lib/notary), with the same file tree and codes.
  */
 export type FileHash = { keccak256: Hex; sha256: Hex; size: number };
 
@@ -93,59 +89,4 @@ export function chunkFile(data: Uint8Array): Block[] {
     if (data.length === 0) break;
   }
   return out;
-}
-
-export const newSalt = () => toHex(randomBytes(32));
-export const certUrl = (code: string) => `${config.boltchain.explorer}/cert/${formatCode(code)}`;
-
-export type Issued = { code: string; codeHex: Hex; root: Hex; txHash: Hex; dealId: bigint };
-
-/**
- * Issues a certificate paid by the site wallet. Evidence only by default (the deal keeps the manifest, billed as
- * 1 MiB). With `contents` (one per file, matching its hashes) the certificate is public: the files themselves are
- * kept in the deal as raw blocks and anyone can download them from the explorer and check them against the hashes.
- */
-export async function issue(files: FileHash[], salt: Hex, contents?: Uint8Array[]): Promise<Issued> {
-  const address = config.boltchain.certificates as Hex;
-  if (!address) throw new Error("BOLT_CERTIFICATES is not set");
-  const wc = walletClient();
-  const publicFiles = !!contents;
-  let chunks: string[][] | undefined;
-  const fileBlocks: Block[] = [];
-  if (contents) {
-    if (contents.length !== files.length) throw new Error("one content per file is needed for a public certificate");
-    chunks = contents.map((c, i) => {
-      const h = hashFile(c);
-      if (h.sha256 !== files[i].sha256 || h.keccak256 !== files[i].keccak256 || h.size !== files[i].size) throw new Error(`file ${i + 1} does not match its hashes`);
-      const blocks = chunkFile(c);
-      for (const b of blocks) if (!fileBlocks.some((x) => x.cid === b.cid)) fileBlocks.push(b);
-      return blocks.map((b) => b.cid);
-    });
-  }
-  const manifest: Block = (() => {
-    const bytes = certManifest(files, salt, chunks);
-    return { cid: rawCid(bytes), bytes };
-  })();
-  const listed = [manifest, ...fileBlocks];
-  const idx = buildDealIndex(listed.map((b) => ({ cid: b.cid, size: b.bytes.length })), manifest.cid);
-  await hostBlocks(idx.root, [...listed, ...idx.indexBlocks]);
-  const size = BigInt(idx.dealSize);
-  const q = await quote(size);
-  const root = rootOf(files);
-  const codeHex = codeOf(root, wc.account.address, salt);
-  const args = [
-    salt, files.map((f) => f.keccak256), files.map((f) => f.sha256), files.map((f) => BigInt(f.size)), publicFiles,
-    toHex(cidToBytes(manifest.cid)), toHex(cidToBytes(idx.root)), BigInt(idx.count), size, q.replicas, q.epochs, q.price,
-  ] as const;
-  const { hash: txHash, receipt: rc } = await sendContract({ address, abi: certificatesAbi, functionName: "issue", args, value: q.cost }, "issue");
-  for (const log of rc.logs) {
-    if (log.address.toLowerCase() !== address) continue;
-    try {
-      const ev = decodeEventLog({ abi: certificatesAbi, data: log.data, topics: log.topics });
-      if (ev.eventName === "Issued") return { code: encodeCode(ev.args.code), codeHex: ev.args.code, root: ev.args.root, txHash, dealId: ev.args.deal };
-    } catch {
-      /* SwarmStorage events */
-    }
-  }
-  return { code: encodeCode(codeHex), codeHex, root, txHash, dealId: 0n };
 }

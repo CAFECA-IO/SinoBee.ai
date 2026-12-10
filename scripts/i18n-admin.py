@@ -105,7 +105,7 @@ S = {
             "modelKeys": {"title": L("模型 API 金鑰", "Model API keys"), "fix": L("沒有金鑰，訂閱用戶無法使用任何模型。", "Without a key, subscribers cannot use any model.")},
             "legal": {"title": L("統一編號與地址", "Tax ID and address"), "fix": L("會顯示在條款與政策頁。", "Shown in the terms and policies.")},
             "hubKey": {"title": L("技能簽章金鑰", "Skill signing key"), "fix": L("重新啟動網站會自動產生。", "Generated automatically when the site restarts.")},
-            "boltchain": {"title": L("Boltchain 節點", "Boltchain node"), "fix": L("設定節點 RPC，或以 npm run swarm 啟動本機節點。", "Set a node RPC, or start a local node with npm run swarm.")},
+            "notary": {"title": L("BorgChain 存證", "BorgChain notary"), "fix": L("確認存證金鑰與上鏈錢包已產生，並轉入少量 nanite 支付手續費。", "Make sure the notary key and anchoring wallet exist, and send the wallet a little nanite for gas.")},
             "signatures": {"title": L("要求裝置簽章", "Require device signatures"), "fix": L("用戶都更新 SinoBee 後開啟，模型轉接只接受簽章請求。", "Turn on once users have updated SinoBee; the relay then takes signed requests only.")},
         },
     },

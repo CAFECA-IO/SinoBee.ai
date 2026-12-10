@@ -27,7 +27,7 @@ const safeKey = (key: string) => {
   return key;
 };
 
-async function mirrorPut(key: string, body: Buffer, contentType = "application/octet-stream") {
+export async function mirrorPut(key: string, body: Buffer, contentType = "application/octet-stream") {
   safeKey(key);
   if (config.storage.driver === "s3") {
     await client().send(new PutObjectCommand({ Bucket: config.storage.s3Bucket, Key: key, Body: body, ContentType: contentType }));
@@ -64,7 +64,7 @@ export async function objectSize(key: string): Promise<number> {
 /** S3: presigned URL (5 min). local, or only on Boltchain: null → caller streams the bytes itself */
 export async function downloadUrl(key: string, filename: string): Promise<string | null> {
   if (config.storage.driver !== "s3") return null;
-  if (config.boltchain.enabled) {
+  if (config.boltchain.reachable) {
     const o = await db.storageObject.findUnique({ where: { key }, select: { mirrored: true } });
     if (o && !o.mirrored) return null;
   }
@@ -94,7 +94,16 @@ export type PutOptions = { keepUntil?: Date | null };
 export async function putObject(key: string, body: Buffer, contentType = "application/octet-stream", opts: PutOptions = {}) {
   safeKey(key);
   await mirrorPut(key, body, contentType);
-  if (!config.boltchain.enabled) return;
+  if (!config.boltchain.enabled) {
+    // storage paused: the mirror holds the current bytes; an older copy on Boltchain must never be brought back over them
+    const sha256 = createHash("sha256").update(body).digest("hex");
+    await db.storageObject.updateMany({ where: { key, status: { not: "DELETED" }, sha256 }, data: { mirrored: true } });
+    await db.storageObject.updateMany({
+      where: { key, status: { not: "DELETED" }, NOT: { sha256 } },
+      data: { status: "DELETED", recipientKey: null, deletedAt: new Date(), mirrored: false, nextTryAt: new Date(), attempts: 0, deleteAfter: null },
+    });
+    return;
+  }
   const kind = kindOf(key);
   const data = {
     kind,
@@ -148,7 +157,8 @@ export async function getObject(key: string): Promise<Buffer> {
   try {
     return await mirrorGet(key);
   } catch (e) {
-    if (!config.boltchain.enabled) throw e;
+    // objects kept only on Boltchain stay readable while a node is configured (also while storage is paused)
+    if (!config.boltchain.reachable) throw e;
     const o = await db.storageObject.findUnique({ where: { key } });
     if (!o || o.status !== "STORED" || !o.dealRoot || o.dealId == null || !o.recipientKey) throw e;
     const { readSealed } = await import("./boltchain/swarm");
@@ -171,8 +181,7 @@ export async function deleteObject(key: string, opts: { retainDays?: number } = 
     if (n.count) return;
   }
   await mirrorDelete(key);
-  if (!config.boltchain.enabled) return;
-  // crypto-shred: without recipientKey the sealed copies on Boltchain can never be opened again
+  // crypto-shred (also for objects stored before storage was paused): without recipientKey the sealed copies on Boltchain can never be opened again
   await db.storageObject.updateMany({
     where: { key, status: { not: "DELETED" } },
     data: { status: "DELETED", recipientKey: null, deletedAt: new Date(), mirrored: false, nextTryAt: new Date(), attempts: 0, deleteAfter: null },
