@@ -14,7 +14,7 @@ Official website of [SinoBee](https://github.com/CAFECA-IO/SinoBee) — the open
 
 ## Stack
 
-Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind CSS 4 · next-intl 4 · Prisma 7 + PostgreSQL (or SQLite when no database is configured) · viem (CAFECA chain 8018) · dockerode · S3 or local storage.
+Next.js 16 (App Router, Turbopack) · TypeScript · Tailwind CSS 4 · next-intl 4 · Prisma 7 + PostgreSQL (or SQLite when no database is configured) · viem (CAFECA chain from its published configuration; BorgChain 28222 today) · dockerode · S3 or local storage.
 
 ```
 src/app/[locale]/…        pages (server components)
@@ -216,7 +216,7 @@ Five groups, twelve sections: **Overview** (one inbox of everything waiting — 
 
 ### Sign in with CAFECA
 
-No registration with CAFECA is needed. The site issues a one-time nonce bound to the browser, the wallet signs an EIP-712 `SignIn` message with the user's Passkey, and the backend verifies it with `isValidSignature` (ERC-1271) on chain 8018 — see `src/lib/signin-flow.ts`. `PUBLIC_ORIGIN` must exactly match the public origin (scheme + host + port). The site metadata shown in the wallet is served at `/.well-known/cafeca-site.json`.
+No registration with CAFECA is needed. The site issues a one-time nonce bound to the browser, the wallet signs an EIP-712 `SignIn` message with the user's Passkey, and the backend verifies it with `isValidSignature` (ERC-1271) on the chain that `https://cafeca.io/.well-known/cafeca-configuration` publishes (BorgChain, chain 28222; the Boltchain testnet 8018 is retired) — see `src/lib/signin-flow.ts`. The verifier re-reads that configuration every hour and at once when a response names another chain, and ignores a `CAFECA_RPC_URL` override on the wrong chain. A user's `account` stays the same across chains, so it remains the key. `PUBLIC_ORIGIN` must exactly match the public origin (scheme + host + port). The site metadata shown in the wallet is served at `/.well-known/cafeca-site.json`.
 
 ### Billing
 

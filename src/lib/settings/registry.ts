@@ -87,7 +87,7 @@ export const SETTINGS: SettingDef[] = [
 
   // ───── CAFECA ─────
   { key: "cafeca.wallet", env: "CAFECA_WALLET", type: "url", group: "cafeca", default: "https://cafeca.io", label: L("CAFECA 錢包網址", "CAFECA wallet URL"), restart: true },
-  { key: "cafeca.rpcUrl", env: "CAFECA_RPC_URL", type: "url", restart: true, group: "cafeca", label: L("CAFECA 鏈 RPC（選填）", "CAFECA chain RPC (optional)") },
+  { key: "cafeca.rpcUrl", env: "CAFECA_RPC_URL", type: "url", restart: true, group: "cafeca", label: L("CAFECA 鏈 RPC（選填）", "CAFECA chain RPC (optional)"), help: L("留空即使用 CAFECA 設定檔公布的 RPC（目前 BorgChain，chain 28222）；填入的節點若不在同一條鏈會被忽略", "Empty uses the RPC that CAFECA publishes (BorgChain, chain 28222 today); a node on another chain is ignored") },
   { key: "cafeca.notifyUrl", env: "CAFECA_NOTIFY_URL", type: "url", group: "cafeca", label: L("通知 Webhook", "Notification webhook") },
   { key: "cafeca.notifyToken", env: "CAFECA_NOTIFY_TOKEN", type: "secret", group: "cafeca", label: L("通知 Webhook Token", "Notification webhook token") },
   { key: "admins.initial", env: "ADMIN_ACCOUNTS", type: "list", group: "cafeca", label: L("首次登入即為管理者的帳號", "Accounts that start as admin") },

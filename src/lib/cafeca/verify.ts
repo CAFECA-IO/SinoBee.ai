@@ -4,7 +4,9 @@
  *   import { createCafecaVerifier } from "./cafeca-verify";
  *   const cafeca = createCafecaVerifier({ wallet: "https://<CAFECA 錢包網域>" });
  *   const user = await cafeca.verify(response, { domain: "https://shop.example", nonce });
- *   // user.account 就是這個人在你網站上的唯一 ID
+ *   // user.account 就是這個人在你網站上的唯一 ID（跨鏈不變：CAFECA 換鏈後也相同，主鍵不要包含 chain ID）
+ *
+ * 與 CAFECA 官方 SDK（app/sdk/cafeca-verify.ts）同步；SinoBee 另外檢查 rpcUrl 覆寫是否指向目前公布的鏈。
  *
  * 驗證完全在你這一端完成：用公開 RPC 呼叫使用者身分合約的 isValidSignature（ERC-1271），
  * 不需要 API key、不需要向 CAFECA 註冊，也不會把使用者的登入告訴 CAFECA 伺服器。
@@ -17,7 +19,7 @@ export type { KycStatus, SignInResponse, VerifiedSignIn };
 export type CafecaConfiguration = {
   issuer: string;
   chain: { id: number; rpc: string };
-  contracts: { factory: Address; keyring: Address; attestation: Address; recovery: Address; twdc?: Address; entryPoint?: Address; identityRegistry?: Address | null } | null;
+  contracts: { factory: Address; keyring: Address; attestation: Address; recovery: Address; entryPoint?: Address; identityRegistry?: Address | null } | null;
 };
 
 export type VerifierOptions = {
@@ -32,28 +34,60 @@ export type VerifierOptions = {
 };
 
 export function createCafecaVerifier(opts: VerifierOptions) {
+  // 設定（鏈、RPC、合約位址）每小時更新；CAFECA 換鏈時，登入回應的 chainId 與快取不同也會立即重新讀取，
+  // 所以使用這個 SDK 的網站不需要關注 chain ID。
+  const CONFIG_TTL_MS = 60 * 60_000;
   let cfg: Promise<CafecaConfiguration> | null = opts.config ? Promise.resolve(opts.config) : null;
-  const loadConfig = () =>
-    (cfg ??= fetch(new URL("/.well-known/cafeca-configuration", opts.wallet)).then(async (r) => {
+  let loadedAt = 0;
+  let client: Promise<ReturnType<typeof createPublicClient>> | null = null;
+  const loadConfig = (force = false) => {
+    // 強制更新最多每分鐘一次，避免偽造的回應讓伺服器不斷重新讀取設定
+    if (force && Date.now() - loadedAt < 60_000) force = false;
+    if (!opts.config && cfg && (force || Date.now() - loadedAt > CONFIG_TTL_MS)) {
+      cfg = null;
+      client = null;
+    }
+    return (cfg ??= fetch(new URL("/.well-known/cafeca-configuration", opts.wallet)).then(async (r) => {
       if (!r.ok) {
         cfg = null;
         throw new Error(`無法讀取 CAFECA 設定（HTTP ${r.status}）`);
       }
+      loadedAt = Date.now();
       return (await r.json()) as CafecaConfiguration;
     }));
+  };
 
-  let client: ReturnType<typeof createPublicClient> | null = null;
+  /**
+   * RPC client for the published chain. An rpcUrl override that answers with another chain id (for example a node of
+   * the retired Boltchain testnet, 8018) is ignored in favour of the configuration's own RPC, so sign-in keeps working
+   * after CAFECA moves chains.
+   */
+  const getClient = (c: CafecaConfiguration) =>
+    (client ??= (async () => {
+      if (opts.rpcUrl) {
+        const own = createPublicClient({ transport: http(opts.rpcUrl) });
+        const id = await own.getChainId().catch(() => null);
+        if (id === c.chain.id) return own;
+        console.warn(`[cafeca] rpcUrl override answers chain ${id ?? "?"}, CAFECA is on ${c.chain.id}; using ${c.chain.rpc}`);
+      }
+      return createPublicClient({ transport: http(c.chain.rpc) });
+    })().catch((e) => {
+      client = null;
+      throw e;
+    }));
 
   return {
-    config: loadConfig,
+    config: () => loadConfig(),
     /**
      * 驗證錢包交回的登入結果。
      * @param domain 你的網站 origin（例：https://shop.example），必須和使用者簽署的訊息完全相同
      * @param nonce  你為這次登入產生、尚未使用過的 nonce；驗證成功後請立刻作廢
      */
     async verify(response: SignInResponse, p: { domain: string; nonce: string; channelPub?: string; now?: number }): Promise<VerifiedSignIn> {
-      const c = await loadConfig();
-      const pc = (client ??= createPublicClient({ transport: http(opts.rpcUrl ?? c.chain.rpc) }));
+      let c = await loadConfig();
+      // 回應的 chainId 與快取不同：CAFECA 可能剛換鏈，重新讀取設定一次（以設定檔為準，不採用回應自稱的 chainId）
+      if (!opts.config && typeof response.chainId === "number" && response.chainId !== c.chain.id) c = await loadConfig(true);
+      const pc = await getClient(c);
       return verifySignInResponse(response, {
         domain: p.domain,
         nonce: p.nonce,
@@ -83,7 +117,7 @@ export function createCafecaVerifier(opts: VerifierOptions) {
     async identityStatus(account: Address): Promise<KycStatus | null> {
       const c = await loadConfig();
       if (!c.contracts?.identityRegistry) return null;
-      const pc = (client ??= createPublicClient({ transport: http(opts.rpcUrl ?? c.chain.rpc) }));
+      const pc = await getClient(c);
       return readKycStatus((q) => pc.readContract(q as Parameters<typeof pc.readContract>[0]), c.contracts.identityRegistry, account);
     },
 
@@ -99,7 +133,7 @@ export function createCafecaVerifier(opts: VerifierOptions) {
 
     async isValid(account: Address, hash: Hex, signature: Hex): Promise<boolean> {
       const c = await loadConfig();
-      const pc = (client ??= createPublicClient({ transport: http(opts.rpcUrl ?? c.chain.rpc) }));
+      const pc = await getClient(c);
       const magic = await pc
         .readContract({ address: account, abi: ERC1271, functionName: "isValidSignature", args: [hash, signature] })
         .catch(() => "0x");

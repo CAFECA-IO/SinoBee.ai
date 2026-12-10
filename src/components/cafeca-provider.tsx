@@ -8,8 +8,9 @@ type Description = { title: string; detail?: string };
 type TransportOpts = { transport: "popup" | "relay"; onPending?: (p: { link: string }) => void };
 export type CafecaChannel = {
   id: string;
-  sendCalls: (calls: { to: string; data: string; value?: string }[], d: Description, o?: TransportOpts) => Promise<{ txHash: string; success: boolean }>;
   signMessage: (m: string, d: Description, o?: TransportOpts) => Promise<{ signature: string }>;
+  signTypedData: (typedData: unknown, d: Description, o?: TransportOpts) => Promise<{ signature: string }>;
+  // sendCalls is gone: the CAFECA wallet no longer relays on-chain transactions (channel methods: sign_message, sign_typed_data)
 };
 type SignInOpts = { nonce: string | (() => Promise<string>); claims?: string[]; statement?: string; channel?: boolean | { ttl: number } };
 type CafecaClient = {
